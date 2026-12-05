@@ -2,7 +2,7 @@
    requests are answered from that store first, so the game runs with no internet.
    Bump VERSION whenever any file changes: the next online visit downloads the new
    set in the background, and the game opens with it from the launch after that. */
-const VERSION = 'catdoku-v4';
+const VERSION = 'catdoku-v5';
 const FILES = [
   './',
   'index.html',
