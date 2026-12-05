@@ -214,6 +214,47 @@ h1 svg{width:30px;height:30px}
 .app{padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-left,0px));padding-top:max(16px,env(safe-area-inset-top,0px))}
 .top{padding-top:max(0px,calc(env(safe-area-inset-right,0px) * 1.31 - 16px))}
 }
+/* Tutorial: same layout as the game, with a lesson header, a banner and a moving tap marker */
+.tut{position:fixed;inset:0;z-index:12;background:var(--bg);animation:fadeIn .25s ease both}
+.tut[hidden]{display:none}
+.tutapp .top{align-content:start}
+.tuthead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tutname span{display:block;font:600 13px/1.2 Fredoka,sans-serif;color:var(--soft);letter-spacing:.02em}
+.tutname h2{font:700 24px/1.1 Fredoka,ui-rounded,sans-serif;margin:0;letter-spacing:-.01em}
+.tutskip{flex:none;min-height:42px;padding:0 16px;font-size:14px}
+.tutdots{display:flex;flex-wrap:wrap;margin:-4px 0 -4px -6px}
+.tutdots button{width:28px;height:26px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center}
+.tutdots i{width:10px;height:10px;border-radius:50%;background:var(--line);transition:background .2s,transform .25s var(--spring)}
+.tutdots .done i{background:var(--soft)}
+.tutdots .cur i{background:var(--accent);transform:scale(1.4)}
+.hintbar.tutbar{padding:10px 14px 12px}
+.tuttag{display:inline-block;font:700 11px/1 Fredoka,sans-serif;text-transform:uppercase;letter-spacing:.08em;background:var(--ink);color:var(--bg);border-radius:999px;padding:4px 9px 3px;margin-bottom:6px}
+.tutacts{display:flex;gap:8px;flex-wrap:wrap}
+.tutacts .btn{flex:1 1 110px}
+.tutacts .apply{flex:2 1 170px}
+.tutacts [hidden]{display:none}
+.tutapp .status{min-height:40px}
+.tapdot{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none;z-index:6;opacity:0;transition:transform .42s cubic-bezier(.4,.1,.2,1),opacity .25s}
+.tapdot.on{opacity:1}
+.tapdot i{display:block;width:100%;height:100%;border-radius:50%;background:rgba(255,255,255,.45);border:3px solid #fff;box-shadow:0 0 0 2px rgba(11,14,28,.6),0 6px 12px rgba(11,14,28,.3)}
+.tapdot.press i{animation:press .2s ease}
+@keyframes press{50%{transform:scale(.7)}}
+.tapdot::after{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid #fff;opacity:0}
+.tapdot.press::after{animation:tapRing .5s ease-out}
+@keyframes tapRing{0%{opacity:1;transform:scale(.8)}100%{opacity:0;transform:scale(1.9)}}
+.card .acts .btn.tutbtn{flex-basis:100%;background:#3fa35b;border-color:#2a7a40;color:#fff}
+@media (orientation:landscape) and (min-width:600px){
+.tutapp{grid-template-rows:minmax(0,1fr) auto}
+.tutapp .top{overflow:auto}
+.tutname h2{font-size:22px}
+}
+@media (orientation:landscape) and (min-width:600px) and (max-height:499px){
+.tutname h2{font-size:18px}
+.tutname span{font-size:12px}
+.tutskip{min-height:36px}
+.tutacts .apply{min-height:46px;font-size:19px}
+.hintbar.tutbar p{font-size:14px}
+}
 @media (prefers-reduced-motion:reduce){*,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -289,6 +330,7 @@ h1 svg{width:30px;height:30px}
     </ol>
     <p><b>Tap</b> a square to leave a paw print, your note that no cat goes there. Tap it again to pick it back up. Drag across squares to paw lots at once.</p>
     <p><b>Double-tap fast</b> to place a cat. If you're right, the cat moves in for good. If you're wrong, the square gets a red ✕ and you lose a heart. You have 3 hearts per board.</p>
+    <p>New here? The tutorial walks you through every trick, one small board at a time.</p>
     <p>Stuck? Hint dims the board, outlines the row, column or patch that matters, and tells you why. Press Apply to make the move, or the ✕ to close it and do it yourself. Every board has exactly one answer, and logic always gets you there.</p>
     <div class="lv">
       <b>Beginner</b><span>5×5, simple steps</span>
@@ -297,7 +339,7 @@ h1 svg{width:30px;height:30px}
       <b>Hard</b><span>8×8, always needs a look ahead</span>
       <b>Ultra hard</b><span>10×10, needs the deepest tricks</span>
     </div>
-    <div class="acts"><button class="btn main" id="rulesOk" type="button">Let's play</button></div>
+    <div class="acts"><button class="btn tutbtn" id="rulesTut" type="button">Play the tutorial</button><button class="btn main" id="rulesOk" type="button">Let's play</button></div>
   </div>
 </div>
 
@@ -319,6 +361,7 @@ h1 svg{width:30px;height:30px}
 </div>
 
 <script src="engine.js"></script>
+<script src="tutorial.js"></script>
 <script>
 {
 const E = window.CatdokuEngine;
@@ -843,7 +886,7 @@ function queuePrefetch() {
 
 function tick() {
   const now = performance.now(), g = game();
-  if (g && !g.done && g.lives > 0 && !document.hidden && $('rules').hidden && lastTick) {
+  if (g && !g.done && g.lives > 0 && !document.hidden && $('rules').hidden && !tutOpen() && lastTick) {
     g.t += now - lastTick;
     $('time').textContent = fmt(g.t);
   }
@@ -930,12 +973,23 @@ $('auto').onchange = e => { store.auto = e.target.checked; save(); render({ stag
 $('buzz').onchange = e => { store.buzz = e.target.checked; save(); buzz('paw'); };
 $('rulesBtn').onclick = () => { $('rules').hidden = false; $('rulesOk').focus(); };
 $('rulesOk').onclick = () => { $('rules').hidden = true; store.seenRules = true; save(); };
+$('rulesTut').onclick = () => { $('rules').hidden = true; openTutorial(); };
+// The tutorial (tutorial.js) borrows the game's drawing helpers.
+window.CatdokuUI = { catSvg, pawSvg, crossSvg, outlinePath, FAB, FABRIC_NAMES, buzz, confetti, reduceMotion };
+const tutOpen = () => !!(window.CatdokuTutorial && window.CatdokuTutorial.isOpen());
+function openTutorial() {
+  if (!window.CatdokuTutorial) { $('rules').hidden = false; return; }
+  hideHint();
+  const first = !store.seenRules;
+  window.CatdokuTutorial.open({ first, onClose: () => { store.seenRules = true; save(); lastTick = performance.now(); } });
+}
 $('winLook').onclick = () => { $('win').hidden = true; };
 $('winNext').onclick = () => loadPuzzle(store.level, true);
 $('winUp').onclick = () => { const li = LEVELS.findIndex(l => l.id === store.level); loadPuzzle(LEVELS[Math.min(li + 1, LEVELS.length - 1)].id, true); };
 $('lostRetry').onclick = retryBoard;
 $('lostNew').onclick = () => loadPuzzle(store.level, true);
 document.addEventListener('keydown', e => {
+  if (tutOpen()) return;
   if (e.key === 'Escape') { $('rules').hidden = true; $('win').hidden = true; hideHint(); }
   if ((e.metaKey || e.ctrlKey) && e.key === 'z') { e.preventDefault(); $('undo').click(); }
 });
@@ -954,7 +1008,7 @@ function start(data) {
   if (store.buzz == null) store.buzz = true;
   $('buzz').checked = !!store.buzz;
   loadPuzzle(store.level);
-  if (!store.seenRules) $('rules').hidden = false;
+  if (!store.seenRules) openTutorial();
   setInterval(tick, 500);
 }
 // Offline play: a service worker keeps every file of the game on the device.
