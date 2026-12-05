@@ -1,0 +1,16 @@
+{
+  "name": "Catdoku",
+  "short_name": "Catdoku",
+  "description": "A cozy cat logic puzzle: one cat per row, column and patch, and no two cats touch.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffe6d0",
+  "theme_color": "#ffe6d0",
+  "icons": [
+    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
