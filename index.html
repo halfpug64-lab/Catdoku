@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Catdoku">
 <meta name="theme-color" content="#ffe6d0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#161a2e" media="(prefers-color-scheme: dark)">
@@ -33,8 +33,13 @@
 html,body{height:100%;margin:0;background:var(--bg);touch-action:manipulation}
 body{color:var(--ink);font:16px/1.5 Nunito,ui-rounded,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 button{font:inherit;color:inherit}
-.app{height:100%;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top" "board" "bot";gap:10px;padding:max(10px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));max-width:820px;margin:0 auto}
-.top{grid-area:top;display:grid;gap:10px}
+.app{height:100%;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top" "board" "bot";gap:10px;padding:max(10px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));max-width:820px;margin:0 auto}
+/* The page draws under the status bar (black-translucent). The board and buttons use the right-hand strip; only the top block stays clear of the clock corner */
+.top{grid-area:top;display:grid;gap:10px;padding-right:max(0px,calc(env(safe-area-inset-right,0px) - max(16px,env(safe-area-inset-left,0px))))}
+/* Dark backing for the white status-bar text: a band under the top inset and a tab behind the clock corner */
+.sbar{position:fixed;top:0;pointer-events:none;z-index:30;background:light-dark(#1f2440,transparent)}
+.sbar.band{left:0;right:0;height:env(safe-area-inset-top,0px)}
+.sbar.corner{right:0;width:env(safe-area-inset-right,0px);height:calc(env(safe-area-inset-right,0px) * 1.31);border-bottom-left-radius:18px}
 .bot{grid-area:bot;display:grid;gap:10px;align-content:start;position:relative}
 .head{display:flex;align-items:center;gap:4px 10px;justify-content:space-between;flex-wrap:wrap}
 h1{font:700 34px/1.05 Fredoka,ui-rounded,system-ui,sans-serif;letter-spacing:-.02em;margin:0;display:flex;align-items:center;gap:8px}
@@ -197,6 +202,11 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 h1{font-size:32px}
 .stats{flex:1 0 100%;justify-content:space-between}
 }
+@media (orientation:landscape) and (max-height:499px){
+.app{padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{padding-right:0}
+.sbar.corner{display:none}
+}
 @media (orientation:landscape) and (min-width:600px) and (max-height:499px){
 .tools{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .tools button{font-size:14px;padding:0 4px}
@@ -212,7 +222,7 @@ h1 svg{width:30px;height:30px}
 /* Tall landscape screens (Duo open, iPad): even side margins, panel starts below the status-bar corner */
 @media (orientation:landscape) and (min-width:600px) and (min-height:500px){
 .app{padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-left,0px));padding-top:max(16px,env(safe-area-inset-top,0px))}
-.top{padding-top:max(0px,calc(env(safe-area-inset-right,0px) * 1.31 - 16px))}
+.top{padding-right:0;padding-top:max(0px,calc(env(safe-area-inset-right,0px) * 1.31 - 16px))}
 }
 /* Tutorial: same layout as the game, with a lesson header, a banner and a moving tap marker */
 .tut{position:fixed;inset:0;z-index:12;background:var(--bg);animation:fadeIn .25s ease both}
@@ -282,6 +292,7 @@ h1 svg{width:30px;height:30px}
 </svg>
 
 <input type="checkbox" switch id="hapticSwitch" tabindex="-1" aria-hidden="true" style="position:fixed;left:-200px;top:0;opacity:0;pointer-events:none"><label for="hapticSwitch" id="hapticLabel" aria-hidden="true" style="position:fixed;left:-200px;top:0;opacity:0;pointer-events:none"></label>
+<div class="sbar band" aria-hidden="true"></div><div class="sbar corner" aria-hidden="true"></div>
 <div class="app" id="app">
   <div class="top" id="top">
     <div class="head">
