@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Catdoku">
+<meta name="theme-color" content="#ffe6d0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161a2e" media="(prefers-color-scheme: dark)">
+<title>Catdoku</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE  cozy game, warm and playful but calm enough for long thinking
+   IDEA   a patchwork quilt: each region is a solid fabric patch, cats nap on it, paw prints say "no cat here"
+   PICTURE the board itself, stitched patches with drawn cats, filling most of the screen
+   COLOUR warm apricot ground, navy ink and quilt binding, ten bright solid fabric colours
+   TYPE   Fredoka for the title and numbers, Nunito for text
+   LAYOUT phone: title, levels, board, tools stacked. Wide landscape: board left, panel right */
+:root{color-scheme:light dark;--bg:light-dark(#ffe6d0,#161a2e);--ink:light-dark(#1f2440,#f3f0ea);--soft:light-dark(#6a5a63,#aab0c8);--panel:light-dark(#fffaf5,#232842);--line:light-dark(#f2c9a8,#363d5e);--accent:#e8436f;--gold:#ffc83d;--bind:light-dark(#1f2440,#0b0e1c);--fm:100%;--seam:light-dark(#1f2440,#0b0e1c);--thin:light-dark(rgba(31,36,64,.2),rgba(0,0,0,.35));--spring:cubic-bezier(.3,1.5,.5,1)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark;--fm:74%}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--fm:74%}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:var(--bg);touch-action:manipulation}
+body{color:var(--ink);font:16px/1.5 Nunito,ui-rounded,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit}
+.app{height:100%;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top" "board" "bot";gap:10px;padding:max(10px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));max-width:820px;margin:0 auto}
+.top{grid-area:top;display:grid;gap:10px}
+.bot{grid-area:bot;display:grid;gap:10px;align-content:start;position:relative}
+.head{display:flex;align-items:center;gap:4px 10px;justify-content:space-between;flex-wrap:wrap}
+h1{font:700 34px/1.05 Fredoka,ui-rounded,system-ui,sans-serif;letter-spacing:-.02em;margin:0;display:flex;align-items:center;gap:8px}
+h1 svg{width:38px;height:38px;flex:none;animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-3px) rotate(-4deg)}}
+.stats{display:flex;align-items:center;gap:10px}
+.hearts{display:flex;gap:2px}
+.hearts svg{width:24px;height:24px;fill:var(--accent);transition:fill .3s,opacity .3s}
+.hearts svg.gone{fill:var(--line);opacity:.8}
+.hearts svg.break{animation:heartBreak .7s ease both}
+@keyframes heartBreak{0%{transform:scale(1)}30%{transform:scale(1.5) rotate(-12deg);fill:var(--accent)}60%{transform:scale(.8) rotate(10deg) translateY(4px)}100%{transform:none}}
+.clock{font:600 22px/1 Fredoka,ui-rounded,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.levels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.levels button{min-height:50px;border:2px solid var(--line);background:var(--panel);border-radius:12px;padding:4px 2px;font-weight:800;font-size:13px;line-height:1.15;cursor:pointer;display:grid;place-content:center;gap:2px;transition:background .25s,color .25s,border-color .25s,transform .12s}
+.levels button span{font:600 12px/1 Fredoka,sans-serif;color:var(--soft)}
+.levels button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.levels button[aria-pressed=true] span{color:inherit;opacity:.8}
+.levels button.solved::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);margin:0 auto}
+.stage{grid-area:board;display:grid;place-items:center;position:relative}
+.board{display:grid;border:6px solid var(--bind);border-radius:16px;background:var(--bind);touch-action:none;box-shadow:0 6px 0 color-mix(in oklab,var(--bind) 55%,transparent);position:relative;transition:opacity .2s,transform .25s var(--spring)}
+.board.out{opacity:0;transform:scale(.94)}
+.board.shake{animation:boardShake .4s ease}
+@keyframes boardShake{20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+.cell{appearance:none;border:0;padding:0;margin:0;position:relative;cursor:pointer;background-color:color-mix(in oklab,var(--fab) var(--fm),#0b0e1c);display:grid;place-items:center;outline-offset:-4px;transition:filter .35s ease}
+.cell.ctl{border-top-left-radius:10px}.cell.ctr{border-top-right-radius:10px}.cell.cbl{border-bottom-left-radius:10px}.cell.cbr{border-bottom-right-radius:10px}
+.cell>svg{grid-area:1/1;pointer-events:none;position:relative;z-index:1}
+.cell.enter{animation:cellIn .5s var(--spring) both;animation-delay:var(--d)}
+@keyframes cellIn{from{opacity:0;transform:scale(.4) rotate(-8deg)}}
+.cell:focus-visible{outline:3px solid var(--accent);z-index:3}
+.cell .cat{width:80%;height:80%;transform-origin:50% 85%}
+.cell .cat.pop{animation:catIn .6s var(--spring) both}
+@keyframes catIn{0%{transform:scale(0) translateY(40%) rotate(-14deg)}60%{transform:scale(1.15) translateY(-8%) rotate(5deg)}100%{transform:none}}
+.cell .paw{width:40%;height:40%;opacity:.55;fill:var(--seam)}
+.cell .paw.auto{opacity:.2}
+.cell .paw.stamp{animation:stamp .32s ease-out both;animation-delay:var(--sd,0ms)}
+@keyframes stamp{from{transform:scale(1.9) rotate(-20deg);opacity:0}}
+.cell .paw.auto.stamp{animation:fadeIn .4s ease both;animation-delay:var(--sd,0ms)}
+@keyframes fadeIn{from{opacity:0}}
+.cell .leave{animation:leave .25s ease-in both}
+@keyframes leave{to{transform:scale(0) rotate(25deg);opacity:0}}
+.cell .cross{width:56%;height:56%;fill:none;stroke:#e8436f;stroke-width:14;stroke-linecap:round;filter:drop-shadow(0 2px 0 rgba(11,14,28,.45))}
+.cell .cross path{stroke-dasharray:70;animation:draw .3s ease-out both}
+.cell .cross path+path{animation-delay:.15s}
+@keyframes draw{from{stroke-dashoffset:70}}
+.cell.wrong{animation:cellShake .45s ease}
+@keyframes cellShake{20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+.cell.nope .cat,.cell.nope .cross{animation:nope .35s ease}
+@keyframes nope{30%{transform:rotate(-10deg)}70%{transform:rotate(8deg)}}
+.cell::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;opacity:0;border-radius:inherit}
+.cell.rip::after{background:radial-gradient(circle,rgba(255,255,255,.75),rgba(255,255,255,0) 70%);animation:rip .55s ease both;animation-delay:var(--rd)}
+@keyframes rip{40%{opacity:1}100%{opacity:0}}
+/* Hint spotlight: the rest of the board dims, the squares that matter stay lit */
+.board.dim .cell:not(.lit){filter:brightness(.42) saturate(.75)}
+.cell.lit{z-index:1}
+.cell.t-out,.cell.t-cat,.cell.t-bad{animation:litPop .45s var(--spring) both;animation-delay:var(--ld,0ms);z-index:2}
+@keyframes litPop{0%{transform:scale(1)}45%{transform:scale(1.14)}100%{transform:scale(1)}}
+.cell.t-out::after,.cell.t-cat::after,.cell.t-bad::after{opacity:1;box-shadow:inset 0 0 0 3px #fff,0 0 0 2px rgba(11,14,28,.55);animation:ring 1.4s ease-in-out infinite;animation-delay:var(--ld,0ms)}
+.cell.t-bad::after{box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 7px #e8436f}
+@keyframes ring{50%{box-shadow:inset 0 0 0 5px #fff,0 0 0 2px rgba(11,14,28,.55)}}
+.cell .ghost{position:absolute;inset:0;margin:auto;pointer-events:none;z-index:1;animation:ghost 1.4s ease-in-out infinite;animation-delay:var(--ld,0ms)}
+.cell .paw.ghost{width:44%;height:44%;fill:#fff;opacity:.9;filter:drop-shadow(0 1px 0 rgba(11,14,28,.5))}
+.cell .cat.ghost{width:78%;height:78%;opacity:.75}
+.cell .cat.ghost.dream{width:56%;height:56%;opacity:.5}
+@keyframes ghost{0%,100%{transform:scale(.9)}50%{transform:scale(1.04)}}
+.hlayer{position:absolute;left:0;top:0;pointer-events:none;z-index:5;overflow:visible;transition:opacity .25s ease}
+.hlayer.gone{opacity:0}
+.hlayer .ol{animation:olIn .45s ease both}
+@keyframes olIn{from{opacity:0}}
+.hlayer .under{fill:none;stroke:rgba(11,14,28,.75);stroke-width:6;stroke-linecap:round}
+.hlayer .ants{fill:none;stroke-width:3;stroke-linecap:round;stroke-dasharray:7 6;animation:march 1s linear infinite}
+@keyframes march{to{stroke-dashoffset:-13}}
+.hlayer .lab rect{fill:#fff;stroke:#0b0e1c;stroke-width:2}
+.hlayer .lab text{font:700 12px Fredoka,sans-serif;fill:#0b0e1c;text-anchor:middle;dominant-baseline:central}
+.board.won .cell .cat,.board.won .cell .cat.pop{animation:hop .55s ease var(--wd,0ms) 2,nap 1.8s ease-in-out calc(var(--wd,0ms) + 1.2s) infinite alternate}
+@keyframes hop{50%{transform:translateY(-22%) scale(1.08)}}
+@keyframes nap{to{transform:translateY(3%) scale(1.04)}}
+.f0{--fab:#f26b5b}
+.f1{--fab:#fcd34d}
+.f2{--fab:#2bb3a3}
+.f3{--fab:#f28dbf}
+.f4{--fab:#6cc9f0}
+.f5{--fab:#ff9f43}
+.f6{--fab:#a07be6}
+.f7{--fab:#a9785a}
+.f8{--fab:#a3d65c}
+.f9{--fab:#4f6ad8}
+.f7 .paw,.f9 .paw,.f2 .paw,.f6 .paw{fill:#0b0e1c}
+.loading{position:absolute;inset:0;pointer-events:none;display:grid;place-items:center;align-content:center;gap:10px;font:600 18px Fredoka,sans-serif;color:var(--soft);text-align:center}
+.loading svg{width:64px;height:64px;animation:spin 1.1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.status{min-height:44px;display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;line-height:1.3}
+.status .count{font:600 15px/1 Fredoka,sans-serif;background:var(--panel);border:2px solid var(--line);border-radius:999px;padding:7px 11px;white-space:nowrap}
+.status .count.bump{animation:bump .4s var(--spring)}
+@keyframes bump{40%{transform:scale(1.25)}}
+.status .msg{animation:msgIn .3s ease both}
+.status .msg.warn{color:var(--accent)}
+@keyframes msgIn{from{opacity:0;transform:translateY(5px)}}
+.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tools button,.btn{min-height:46px;border:2px solid var(--ink);border-radius:12px;background:var(--panel);font-weight:800;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;transition:transform .12s,opacity .2s}
+.tools button:active,.btn:active,.levels button:active{transform:scale(.95)}
+.tools button:disabled{opacity:.4;cursor:default}
+.btn.main{background:var(--ink);color:var(--bg)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.toggle{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;min-height:44px;cursor:pointer}
+.toggle input{appearance:none;width:44px;height:26px;border-radius:999px;background:var(--line);position:relative;margin:0;cursor:pointer;flex:none;transition:background .2s}
+.toggle input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--panel);transition:left .2s var(--spring)}
+.toggle input:checked{background:var(--accent)}
+.toggle input:checked::after{left:21px}
+.link{background:none;border:0;font-weight:800;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;padding:0 4px}
+.top{position:relative}
+.top.hinting .levels{display:none}
+.hintbar{position:relative;background:color-mix(in oklab,var(--panel) 94%,transparent);border:3px solid var(--ink);border-radius:18px;padding:12px 40px 12px 14px;box-shadow:0 5px 0 color-mix(in oklab,var(--bind) 35%,transparent);animation:barIn .45s var(--spring) both;transform-origin:50% 0}
+.hintbar[hidden]{display:none}
+.hintbar.closing{animation:barOut .22s ease-in both}
+@keyframes barIn{from{opacity:0;transform:translateY(-18px) scale(.94)}}
+@keyframes barOut{to{opacity:0;transform:translateY(-12px) scale(.96)}}
+.hintbar p{margin:0;font-size:15.5px;line-height:1.38;font-weight:800;text-wrap:pretty}
+.hintbar p em{font-style:normal;display:block;margin-top:4px;text-wrap:wrap}
+.hintbar .x{position:absolute;top:-12px;right:-12px;width:44px;height:44px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center}
+.hintbar .x span{width:32px;height:32px;border-radius:50%;background:var(--panel);border:3px solid var(--ink);display:grid;place-items:center;transition:transform .15s}
+.hintbar .x:active span{transform:scale(.88)}
+.hintbar .x svg{width:14px;height:14px;stroke:var(--accent);stroke-width:4;stroke-linecap:round}
+.tint{border-radius:7px;padding:0 6px;background:var(--fab);color:#1f2440;white-space:nowrap;box-shadow:inset 0 -2px 0 rgba(11,14,28,.25)}
+.tint.f9{color:#fff}
+.applybar{display:grid;gap:8px;animation:barUp .45s var(--spring) both}
+.applybar[hidden]{display:none}
+.applybar.closing{animation:barDown .2s ease-in both}
+@keyframes barUp{from{opacity:0;transform:translateY(22px)}}
+@keyframes barDown{to{opacity:0;transform:translateY(14px)}}
+.apply{min-height:56px;border:0;border-radius:16px;background:#3fa35b;color:#fff;font:700 22px/1 Fredoka,sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;box-shadow:0 5px 0 #2a7a40;transition:transform .1s,box-shadow .1s}
+.apply:active{transform:translateY(4px);box-shadow:0 1px 0 #2a7a40}
+.bot.hinting>:not(.applybar){display:none}
+.sheet{position:fixed;inset:0;background:rgba(11,14,28,.55);display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:10;animation:fadeIn .25s ease both}
+.sheet[hidden],.loading[hidden]{display:none}
+.card{background:var(--panel);border:3px solid var(--ink);border-radius:20px;padding:22px;max-width:460px;width:100%;max-height:100%;overflow:auto;-webkit-user-select:text;user-select:text;animation:rise .45s var(--spring) both}
+@keyframes rise{from{opacity:0;transform:translateY(40px) scale(.95)}}
+.card h2{font:700 28px/1.1 Fredoka,sans-serif;margin:0 0 10px;letter-spacing:-.01em}
+.card ol{padding-left:22px;margin:8px 0 12px}
+.card li{margin:5px 0}
+.card p{margin:8px 0}
+.card .lv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:15px;margin:10px 0 16px}
+.card .lv b{font-family:Fredoka,sans-serif;font-weight:600;white-space:nowrap}
+.card .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.card .acts .btn{flex:1 1 120px}
+.wincats{display:flex;gap:4px;margin:2px 0 8px}
+.wincats svg{width:44px;height:44px;animation:hop .55s ease infinite alternate}
+.wincats svg:nth-child(2){animation-delay:.1s}.wincats svg:nth-child(3){animation-delay:.2s}.wincats svg:nth-child(4){animation-delay:.3s}.wincats svg:nth-child(5){animation-delay:.4s}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:20;overflow:hidden}
+.confetti svg{position:absolute;top:-40px;width:26px;height:26px;animation:fall var(--fd) cubic-bezier(.3,.2,.6,1) var(--fdl) both}
+@keyframes fall{to{transform:translate(var(--fx),110vh) rotate(var(--fr))}}
+@media (orientation:landscape) and (min-width:600px){
+.app{max-width:1100px;grid-template-columns:minmax(0,1fr) minmax(230px,280px);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"board top" "board bot";column-gap:22px;align-content:center}
+.top{align-content:start}
+.bot{overflow:auto}
+.levels{grid-template-columns:repeat(2,minmax(0,1fr))}
+.levels button:last-child{grid-column:span 2}
+.levels button{min-height:44px}
+.tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+h1{font-size:32px}
+.stats{flex:1 0 100%;justify-content:space-between}
+}
+@media (orientation:landscape) and (min-width:600px) and (max-height:499px){
+.tools{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tools button{font-size:14px;padding:0 4px}
+.status{min-height:36px}
+.head{flex-wrap:nowrap}
+.stats{flex:none}
+h1{font-size:26px}
+h1 svg{width:30px;height:30px}
+.hearts svg{width:20px;height:20px}
+.hintbar p{font-size:14px}
+.apply{min-height:46px;font-size:19px}
+}
+/* Tall landscape screens (Duo open, iPad): even side margins, panel starts below the status-bar corner */
+@media (orientation:landscape) and (min-width:600px) and (min-height:500px){
+.app{padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-left,0px));padding-top:max(16px,env(safe-area-inset-top,0px))}
+.top{padding-top:max(0px,calc(env(safe-area-inset-right,0px) * 1.31 - 16px))}
+}
+@media (prefers-reduced-motion:reduce){*,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="cat" viewBox="0 0 100 100">
+<clipPath id="headclip"><ellipse cx="50" cy="58" rx="38" ry="31"/></clipPath>
+<path d="M16 46 L22 9 L47 30 Z" style="fill:var(--fur)" stroke="#1f2440" stroke-width="4" stroke-linejoin="round"/>
+<path d="M84 46 L78 9 L53 30 Z" style="fill:var(--fur)" stroke="#1f2440" stroke-width="4" stroke-linejoin="round"/>
+<path d="M23 36 L26 19 L37 29 Z M77 36 L74 19 L63 29 Z" style="fill:var(--earin)"/>
+<ellipse cx="50" cy="58" rx="38" ry="31" style="fill:var(--fur)"/>
+<g clip-path="url(#headclip)"><path d="M58 22 C80 24 92 44 90 66 C78 60 66 50 58 22 Z" style="fill:var(--patch)"/><path d="M12 70 C22 64 30 70 32 92 L8 92 Z" style="fill:var(--patch2,transparent)"/></g>
+<ellipse cx="50" cy="58" rx="38" ry="31" fill="none" stroke="#1f2440" stroke-width="4"/>
+<g style="opacity:var(--eo,1)"><ellipse cx="36" cy="55" rx="5.5" ry="7" fill="#1f2440"/><ellipse cx="64" cy="55" rx="5.5" ry="7" fill="#1f2440"/><circle cx="38" cy="52" r="2" fill="#fff"/><circle cx="66" cy="52" r="2" fill="#fff"/></g>
+<g style="opacity:var(--ec,0)" fill="none" stroke="#1f2440" stroke-width="3.5" stroke-linecap="round"><path d="M29 56 Q36 62 43 56"/><path d="M57 56 Q64 62 71 56"/></g>
+<circle cx="27" cy="67" r="5" fill="#ff8fb1" opacity=".55"/><circle cx="73" cy="67" r="5" fill="#ff8fb1" opacity=".55"/>
+<path d="M45 64 L55 64 L50 70 Z" fill="#f2668f" stroke="#1f2440" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M50 70 Q46 77 40 74 M50 70 Q54 77 60 74" fill="none" stroke="#1f2440" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M22 64 L4 61 M22 70 L5 73 M78 64 L96 61 M78 70 L95 73" stroke="#1f2440" stroke-width="2" stroke-linecap="round"/>
+</symbol>
+<symbol id="paw" viewBox="0 0 100 100"><ellipse cx="50" cy="66" rx="20" ry="17"/><circle cx="25" cy="42" r="9"/><circle cx="40" cy="27" r="9"/><circle cx="60" cy="27" r="9"/><circle cx="75" cy="42" r="9"/></symbol>
+<symbol id="heart" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 3 4.5 6.8 4.5c2.2 0 3.6 1.2 4.4 2.5.8-1.3 2.2-2.5 4.4-2.5 3.8 0 5.8 4.1 4.4 7.3C19.5 16.4 12 21 12 21z"/></symbol>
+</defs>
+</svg>
+
+<input type="checkbox" switch id="hapticSwitch" tabindex="-1" aria-hidden="true" style="position:fixed;left:-200px;top:0;opacity:0;pointer-events:none"><label for="hapticSwitch" id="hapticLabel" aria-hidden="true" style="position:fixed;left:-200px;top:0;opacity:0;pointer-events:none"></label>
+<div class="app" id="app">
+  <div class="top" id="top">
+    <div class="head">
+      <h1><svg viewBox="0 0 100 100" style="--fur:#f08a3c;--patch:#ffd2a8;--earin:#ffc2b0" aria-hidden="true"><use href="#cat"/></svg>Catdoku</h1>
+      <div class="stats"><div class="hearts" id="hearts" aria-label="Lives"></div><span class="clock" id="time">0:00</span></div>
+    </div>
+    <div class="levels" id="levels" role="group" aria-label="Difficulty"></div>
+    <div class="hintbar" id="hintBar" hidden role="status" aria-live="polite">
+      <p id="hintText"></p>
+      <button class="x" id="hintClose" type="button" aria-label="Close hint"><span><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2 L12 12 M12 2 L2 12"/></svg></span></button>
+    </div>
+  </div>
+  <div class="stage" id="stage">
+    <div class="board" id="board" role="grid" aria-label="Catdoku board"></div>
+    <svg class="hlayer" id="hlayer" aria-hidden="true"></svg>
+    <div class="loading" id="loading" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="22" fill="#e8436f"/><path d="M14 22c10 4 26 4 36 0M11 34c12 5 30 5 42 0M16 46c10 3 22 3 32 0M26 11c-6 12-6 30 0 42M40 11c4 12 4 30 0 42" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2.5"/><path d="M52 40c6 6 8 12 4 18" fill="none" stroke="#e8436f" stroke-width="3" stroke-linecap="round"/></svg>Stitching a new quilt…</div>
+  </div>
+  <div class="bot" id="bot">
+    <div class="status"><span class="count" id="count">0 / 5</span><span class="msg" id="msg"></span></div>
+    <div class="tools">
+      <button id="undo" type="button">Undo</button>
+      <button id="hint" type="button">Hint</button>
+      <button id="clear" type="button">Clear</button>
+      <button id="new" type="button">New board</button>
+    </div>
+    <div class="row">
+      <label class="toggle" for="auto"><input type="checkbox" id="auto">Auto paws</label>
+      <label class="toggle" for="buzz"><input type="checkbox" id="buzz">Haptics</label>
+      <button class="link" id="rulesBtn" type="button">How to play</button>
+    </div>
+    <div class="applybar" id="applyBar" hidden>
+      <button class="apply" id="hintApply" type="button">Apply</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="rules" hidden role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+  <div class="card">
+    <h2 id="rulesTitle">How to play</h2>
+    <p>The quilt is split into coloured patches. Find a napping spot for one cat per patch.</p>
+    <ol>
+      <li>Every row has exactly one cat.</li>
+      <li>Every column has exactly one cat.</li>
+      <li>Every coloured patch has exactly one cat.</li>
+      <li>Cats hate being crowded: no two cats can touch, not even corner to corner.</li>
+    </ol>
+    <p><b>Tap</b> a square to leave a paw print, your note that no cat goes there. Tap it again to pick it back up. Drag across squares to paw lots at once.</p>
+    <p><b>Double-tap fast</b> to place a cat. If you're right, the cat moves in for good. If you're wrong, the square gets a red ✕ and you lose a heart. You have 3 hearts per board.</p>
+    <p>Stuck? Hint dims the board, outlines the row, column or patch that matters, and tells you why. Press Apply to make the move, or the ✕ to close it and do it yourself. Every board has exactly one answer, and logic always gets you there.</p>
+    <div class="lv">
+      <b>Beginner</b><span>5×5, simple steps</span>
+      <b>Easy</b><span>6×6, simple steps</span>
+      <b>Medium</b><span>7×7, sometimes needs a look ahead</span>
+      <b>Hard</b><span>8×8, always needs a look ahead</span>
+      <b>Ultra hard</b><span>10×10, needs the deepest tricks</span>
+    </div>
+    <div class="acts"><button class="btn main" id="rulesOk" type="button">Let's play</button></div>
+  </div>
+</div>
+
+<div class="sheet" id="win" hidden role="dialog" aria-modal="true" aria-labelledby="winTitle">
+  <div class="card">
+    <div class="wincats" id="winCats" style="--eo:0;--ec:1"></div>
+    <h2 id="winTitle">All cats napping!</h2>
+    <p id="winText"></p>
+    <div class="acts"><button class="btn" id="winLook" type="button">Look at it</button><button class="btn" id="winUp" type="button">Next level</button><button class="btn main" id="winNext" type="button">Next board</button></div>
+  </div>
+</div>
+
+<div class="sheet" id="lost" hidden role="dialog" aria-modal="true" aria-labelledby="lostTitle">
+  <div class="card">
+    <h2 id="lostTitle">Out of hearts</h2>
+    <p>That was your third wrong cat, so this board is over. You can try the same quilt again from the start, or get a fresh one.</p>
+    <div class="acts"><button class="btn" id="lostRetry" type="button">Retry this board</button><button class="btn main" id="lostNew" type="button">New board</button></div>
+  </div>
+</div>
+
+<script src="engine.js"></script>
+<script>
+{
+const E = window.CatdokuEngine;
+const LEVELS = E.LEVELS;
+const LIVES = 3;
+const DOUBLE_TAP_MS = 320;
+const COATS = [
+  { fur: '#f08a3c', patch: '#ffd2a8', earin: '#ffc2b0' },
+  { fur: '#3a3245', patch: '#56496b', earin: '#a56a8a' },
+  { fur: '#fbf7f2', patch: '#f0a35a', earin: '#ffc2c8', patch2: '#3a3245' },
+  { fur: '#9aa0b4', patch: '#c9cddb', earin: '#e8b3c0' },
+  { fur: '#efe1c6', patch: '#6b4a3a', earin: '#c99a85' },
+  { fur: '#8a5a3b', patch: '#b98563', earin: '#e0a48c' },
+  { fur: '#f3d59c', patch: '#fff1d2', earin: '#ffc2b0' },
+  { fur: '#fbf7f2', patch: '#9aa0b4', earin: '#ffc2c8' },
+  { fur: '#5b5f73', patch: '#3a3245', earin: '#c58aa5' },
+  { fur: '#e9a45c', patch: '#fbf7f2', earin: '#ffc2b0', patch2: '#fbf7f2' }
+];
+const FAB = ['#f26b5b', '#fcd34d', '#2bb3a3', '#f28dbf', '#6cc9f0', '#ff9f43', '#a07be6', '#a9785a', '#a3d65c', '#4f6ad8'];
+const FABRIC_NAMES = ['coral', 'yellow', 'teal', 'pink', 'sky blue', 'orange', 'purple', 'brown', 'lime', 'blue'];
+// Fabric pairs that look alike; kept apart on neighbouring patches.
+const SIMILAR = new Set(['0-3', '0-5', '1-5', '1-8', '2-4', '2-8', '4-9', '6-9', '3-6', '5-7', '0-7']);
+const KEY = 'catdoku.v2';
+const $ = id => document.getElementById(id);
+const boardEl = $('board'), stage = $('stage');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let store = { level: 'beginner', games: {}, best: {}, wins: {}, auto: false, buzz: true, seenRules: false };
+let undoStack = [], drag = null, lastTap = null, prefetch = {}, lastTick = 0, fabCache = {}, curHint = null;
+
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
+const game = () => store.games[store.level];
+const fmt = ms => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const coatStyle = k => { const c = COATS[k % COATS.length]; return `--fur:${c.fur};--patch:${c.patch};--earin:${c.earin};--patch2:${c.patch2 || 'transparent'}`; };
+const catSvg = (k, cls) => `<svg class="cat ${cls || ''}" viewBox="0 0 100 100" style="${coatStyle(k)}" aria-hidden="true"><use href="#cat"/></svg>`;
+const pawSvg = (cls) => `<svg class="paw ${cls || ''}" viewBox="0 0 100 100" aria-hidden="true"><use href="#paw"/></svg>`;
+const crossSvg = () => `<svg class="cross" viewBox="0 0 100 100" aria-hidden="true"><path d="M27 27 L73 73"/><path d="M73 27 L27 73"/></svg>`;
+const plural = (k, one, many) => k === 1 ? one : many;
+const listJoin = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const word = k => WORDS[k] || String(k);
+
+// Give each patch a fabric, keeping look-alike colours off neighbouring patches.
+function fabrics(p) {
+  if (fabCache[p.seed]) return fabCache[p.seed];
+  const n = p.n, adj = [...Array(n)].map(() => new Set());
+  for (let i = 0; i < n * n; i++) {
+    const r = Math.floor(i / n), c = i % n;
+    if (c < n - 1 && p.regions[i + 1] !== p.regions[i]) { adj[p.regions[i]].add(p.regions[i + 1]); adj[p.regions[i + 1]].add(p.regions[i]); }
+    if (r < n - 1 && p.regions[i + n] !== p.regions[i]) { adj[p.regions[i]].add(p.regions[i + n]); adj[p.regions[i + n]].add(p.regions[i]); }
+  }
+  let s = p.seed % 2147483647 || 7;
+  const order = [...Array(10).keys()];
+  for (let i = 9; i > 0; i--) { s = s * 16807 % 2147483647; const j = s % (i + 1); [order[i], order[j]] = [order[j], order[i]]; }
+  const out = new Array(n).fill(-1), used = new Set();
+  const regs = [...Array(n).keys()].sort((a, b) => adj[b].size - adj[a].size);
+  for (const g of regs) {
+    let best = -1, bestScore = 1e9;
+    for (const f of order) {
+      if (used.has(f)) continue;
+      let score = 0;
+      for (const h of adj[g]) if (out[h] >= 0 && SIMILAR.has(Math.min(f, out[h]) + '-' + Math.max(f, out[h]))) score++;
+      if (score < bestScore) { bestScore = score; best = f; }
+    }
+    out[g] = best; used.add(best);
+  }
+  return (fabCache[p.seed] = out);
+}
+const patchName = (p, g) => `the ${FABRIC_NAMES[fabrics(p)[g]]} patch`;
+const lineName = (axis, l) => (axis === 0 ? 'row ' : 'column ') + (l + 1);
+const linesName = (axis, ls) => (axis === 0 ? 'rows ' : 'columns ') + listJoin(ls.map(l => String(l + 1)));
+const unitName = (p, u) => u.kind === 'region' ? patchName(p, u.idx) : u.kind === 'row' ? 'row ' + (u.idx + 1) : 'column ' + (u.idx + 1);
+const cellName = (n, i) => `row ${Math.floor(i / n) + 1}, column ${i % n + 1}`;
+
+// Board building runs in a worker when the browser allows it.
+let worker = null, jobs = {}, jobId = 0;
+try {
+  worker = new Worker('engine.js');
+  worker.onmessage = e => { const j = jobs[e.data.id]; delete jobs[e.data.id]; if (j) j(e.data.puzzle); };
+  worker.onerror = () => { worker = null; const js = jobs; jobs = {}; for (const k in js) js[k](null); };
+} catch (e) { worker = null; }
+const slim = p => p && ({ n: p.n, seed: p.seed, regions: p.regions, solution: p.solution });
+function requestPuzzle(level) {
+  if (!worker) return new Promise(res => setTimeout(() => res(slim(E.generate(level))), 30));
+  return new Promise(res => {
+    const id = ++jobId;
+    jobs[id] = p => res(p ? slim(p) : slim(E.generate(level)));
+    worker.postMessage({ id, level });
+  });
+}
+
+function renderLevels() {
+  $('levels').innerHTML = LEVELS.map(l => `<button type="button" data-l="${l.id}" aria-pressed="${l.id === store.level}" class="${store.wins[l.id] ? 'solved' : ''}">${l.name}<span>${l.size}×${l.size}</span></button>`).join('');
+}
+
+function renderHearts(breakIdx) {
+  const g = game(), lives = g ? g.lives : LIVES;
+  $('hearts').innerHTML = [...Array(LIVES)].map((_, k) => `<svg viewBox="0 0 24 24" class="${k >= lives ? 'gone' : ''} ${k === breakIdx ? 'break' : ''}" aria-hidden="true"><use href="#heart"/></svg>`).join('');
+  $('hearts').setAttribute('aria-label', `${lives} of ${LIVES} hearts left`);
+}
+
+function buildBoard() {
+  const g = game(), p = g.p, n = p.n, fab = fabrics(p);
+  boardEl.style.gridTemplateColumns = boardEl.style.gridTemplateRows = `repeat(${n},minmax(0,1fr))`;
+  let html = '';
+  for (let i = 0; i < n * n; i++) {
+    const r = Math.floor(i / n), c = i % n, reg = p.regions[i];
+    const diff = j => p.regions[j] !== reg;
+    const sh = [];
+    sh.push(c < n - 1 && diff(i + 1) ? 'inset -2px 0 0 var(--seam)' : (c < n - 1 ? 'inset -1px 0 0 var(--thin)' : ''));
+    sh.push(r < n - 1 && diff(i + n) ? 'inset 0 -2px 0 var(--seam)' : (r < n - 1 ? 'inset 0 -1px 0 var(--thin)' : ''));
+    if (c > 0 && diff(i - 1)) sh.push('inset 2px 0 0 var(--seam)');
+    if (r > 0 && diff(i - n)) sh.push('inset 0 2px 0 var(--seam)');
+    const corner = i === 0 ? ' ctl' : i === n - 1 ? ' ctr' : i === n * (n - 1) ? ' cbl' : i === n * n - 1 ? ' cbr' : '';
+    html += `<button type="button" class="cell f${fab[reg]}${corner} enter" data-i="${i}" data-s="" role="gridcell" style="--d:${(r + c) * 28}ms;box-shadow:${sh.filter(Boolean).join(',') || 'none'}" aria-label="${cellName(n, i)}, ${FABRIC_NAMES[fab[reg]]} patch"></button>`;
+  }
+  boardEl.innerHTML = html;
+  setTimeout(() => [...boardEl.children].forEach(el => el.classList.remove('enter')), (2 * n) * 28 + 600);
+  sizeBoard();
+}
+
+function sizeBoard() {
+  const g = game(); if (!g) return;
+  const w = stage.clientWidth, h = stage.clientHeight;
+  const n = g.p.n, s = Math.max(120, Math.floor(Math.min(w, h, 760) - 12));
+  boardEl.style.width = boardEl.style.height = (Math.floor(s / n) * n + 12) + 'px';
+  if (curView) drawOverlay();
+}
+
+function ruledOut() {
+  const g = game(), p = g.p, n = p.n, set = new Set();
+  g.c.forEach((v, i) => {
+    if (v !== 2) return;
+    const r = Math.floor(i / n), c = i % n;
+    for (let j = 0; j < n * n; j++) {
+      const rj = Math.floor(j / n), cj = j % n;
+      if (j !== i && (rj === r || cj === c || p.regions[j] === p.regions[i] || (Math.abs(rj - r) < 2 && Math.abs(cj - c) < 2))) set.add(j);
+    }
+  });
+  return set;
+}
+
+function setMsg(text, warn) {
+  const m = $('msg');
+  if (m.textContent === text) return;
+  m.textContent = text; m.className = 'msg' + (warn ? ' warn' : '');
+  m.style.animation = 'none'; void m.offsetWidth; m.style.animation = '';
+}
+
+// Draw state into the cells. Changed cells animate; `stagger` spaces out paw stamps.
+function render(opts) {
+  const g = game(); if (!g) return;
+  opts = opts || {};
+  const p = g.p, n = p.n, ruled = ruledOut(), fab = fabrics(p);
+  boardEl.classList.toggle('won', !!g.done);
+  boardEl.style.setProperty('--eo', g.done ? 0 : 1);
+  boardEl.style.setProperty('--ec', g.done ? 1 : 0);
+  let k = 0;
+  [...boardEl.children].forEach((el, i) => {
+    const v = g.c[i];
+    const want = v === 2 ? 'cat' : v === 3 ? 'x' : v === 1 ? 'paw' : (store.auto && ruled.has(i) ? 'auto' : '');
+    const was = el.dataset.s;
+    if (was !== want) {
+      el.dataset.s = want;
+      const anim = !opts.still;
+      const sd = opts.stagger && anim ? `style="--sd:${(k++) * 45}ms"` : '';
+      let html = want === 'cat' ? catSvg(fab[p.regions[i]], anim ? 'pop' : '')
+        : want === 'x' ? crossSvg()
+        : want === 'paw' ? pawSvg(anim ? 'stamp' : '').replace('<svg ', `<svg ${sd} `)
+        : want === 'auto' ? pawSvg('auto' + (anim ? ' stamp' : '')).replace('<svg ', `<svg ${sd} `) : '';
+      if (anim && (was === 'paw' || was === 'auto') && !want) html += pawSvg((was === 'auto' ? 'auto ' : '') + 'leave');
+      el.innerHTML = html;
+      const leaving = el.querySelector('.leave');
+      if (leaving) setTimeout(() => leaving.remove(), 260);
+    }
+    if (g.done) el.style.setProperty('--wd', ((i % n) * 70 + Math.floor(i / n) * 20) + 'ms');
+    el.setAttribute('aria-label', el.getAttribute('aria-label').replace(/(, (cat|paw print|wrong guess))?$/, v === 2 ? ', cat' : v === 1 ? ', paw print' : v === 3 ? ', wrong guess' : ''));
+  });
+  const cats = g.c.filter(v => v === 2).length;
+  const cnt = $('count'), txt = `${cats} / ${n} cats`;
+  if (cnt.textContent !== txt) { cnt.textContent = txt; cnt.classList.remove('bump'); void cnt.offsetWidth; if (!opts.still) cnt.classList.add('bump'); }
+  if (g.done) setMsg('Solved! Every cat has its own spot.');
+  else if (g.lives <= 0) setMsg('Out of hearts.', true);
+  else if (g.note) setMsg(g.note, g.warn);
+  else setMsg(cats ? 'Keep going. Double-tap fast for a cat.' : 'Tap for a paw print. Double-tap fast for a cat.');
+  const over = g.done || g.lives <= 0;
+  $('undo').disabled = !undoStack.length || over;
+  $('hint').disabled = $('clear').disabled = over;
+  $('time').textContent = fmt(g.t);
+}
+
+function ripple(from) {
+  if (reduceMotion) return;
+  const g = game(), n = g.p.n, r0 = Math.floor(from / n), c0 = from % n;
+  const ruled = ruledOut();
+  [...boardEl.children].forEach((el, i) => {
+    if (i === from || !ruled.has(i)) return;
+    const d = Math.max(Math.abs(Math.floor(i / n) - r0), Math.abs(i % n - c0));
+    el.style.setProperty('--rd', d * 55 + 'ms');
+    el.classList.remove('rip'); void el.offsetWidth; el.classList.add('rip');
+    setTimeout(() => el.classList.remove('rip'), d * 55 + 600);
+  });
+}
+
+function confetti() {
+  if (reduceMotion) return;
+  const box = document.createElement('div'); box.className = 'confetti';
+  let html = '';
+  for (let k = 0; k < 40; k++) {
+    const left = Math.random() * 100, fx = (Math.random() * 120 - 60) + 'px', fr = (Math.random() * 720 - 360) + 'deg';
+    const fd = (1.6 + Math.random() * 1.4) + 's', fdl = (Math.random() * .6) + 's';
+    html += `<svg viewBox="0 0 100 100" style="left:${left}%;fill:${FAB[k % 10]};--fx:${fx};--fr:${fr};--fd:${fd};--fdl:${fdl}"><use href="${k % 3 ? '#paw' : '#heart'}"/></svg>`;
+  }
+  box.innerHTML = html;
+  document.body.appendChild(box);
+  setTimeout(() => box.remove(), 3800);
+}
+
+function checkWin() {
+  const g = game();
+  if (g.done || g.c.filter(v => v === 2).length !== g.p.n) return;
+  g.done = true; g.note = '';
+  buzz('win');
+  hideHint();
+  const id = store.level, prev = store.best[id];
+  const mistakes = LIVES - g.lives;
+  const clean = !g.h;
+  const isBest = clean && (!prev || g.t < prev);
+  if (isBest) store.best[id] = g.t;
+  store.wins[id] = (store.wins[id] || 0) + 1;
+  save(); render(); renderLevels();
+  const L = LEVELS.find(l => l.id === id), li = LEVELS.indexOf(L);
+  let txt = `${L.name} solved in ${fmt(g.t)} with ${g.h ? g.h + ' ' + plural(g.h, 'hint', 'hints') : 'no hints'} and ${mistakes ? mistakes + ' ' + plural(mistakes, 'wrong guess', 'wrong guesses') : 'no wrong guesses'}.`;
+  if (isBest) txt += prev ? ' New best time!' : ' Your first hint-free solve on this level.';
+  else if (store.best[id]) txt += ` Your best hint-free time is ${fmt(store.best[id])}.`;
+  $('winText').textContent = txt;
+  $('winCats').innerHTML = [0, 2, 4, 1, 6].map(k => catSvg(k)).join('');
+  $('winUp').hidden = li >= LEVELS.length - 1;
+  if (li < LEVELS.length - 1) $('winUp').textContent = 'Try ' + LEVELS[li + 1].name;
+  setTimeout(() => { if (game() === g) confetti(); }, 500);
+  setTimeout(() => { if (game() === g && g.done) { $('win').hidden = false; $('winNext').focus(); } }, 1500);
+}
+
+function pushUndo(before) { undoStack.push(before); if (undoStack.length > 300) undoStack.shift(); }
+
+// Paw notes only. Cats and red crosses never change once set.
+function changePaws(fn, opts) {
+  const g = game(); if (!g || g.done || g.lives <= 0) return;
+  const before = g.c.slice();
+  fn(g);
+  if (g.c.some((v, i) => v !== before[i])) { pushUndo(before); g.note = ''; hideHint(); }
+  save(); render(opts);
+}
+
+function togglePaw(i) {
+  const g0 = game();
+  if (g0 && !g0.done && g0.lives > 0 && g0.c[i] < 2) buzz('paw');
+  changePaws(g => { if (g.c[i] === 0) g.c[i] = 1; else if (g.c[i] === 1) g.c[i] = 0; });
+}
+
+function nope(i) {
+  const el = boardEl.children[i];
+  el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope');
+}
+
+function tryCat(i) {
+  const g = game(); if (!g || g.done || g.lives <= 0) return;
+  if (g.c[i] >= 2) { nope(i); return; }
+  const p = g.p, n = p.n;
+  hideHint();
+  if (p.solution[Math.floor(i / n)] === i % n) {
+    g.c[i] = 2; buzz('cat');
+    g.note = `Nice, that's the cat for ${patchName(p, p.regions[i])}.`; g.warn = false;
+    save(); render(); ripple(i); checkWin();
+  } else {
+    g.c[i] = 3; g.lives--; buzz('wrong');
+    g.note = g.lives > 0 ? `No cat there. You lost a heart (${g.lives} left).` : 'No cat there, and that was your last heart.'; g.warn = true;
+    save(); render(); renderHearts(g.lives);
+    const el = boardEl.children[i];
+    el.classList.remove('wrong'); void el.offsetWidth; el.classList.add('wrong');
+    boardEl.classList.remove('shake'); void boardEl.offsetWidth; boardEl.classList.add('shake');
+    if (g.lives <= 0) setTimeout(() => { if (game() === g && g.lives <= 0) { $('lost').hidden = false; $('lostRetry').focus(); } }, 900);
+  }
+}
+
+/* Haptics. iOS has no vibrate API for web pages, but toggling a switch-style checkbox
+   gives a light tap, so a hidden one gets clicked. Elsewhere navigator.vibrate is used.
+   Both only work inside a tap or click, never during a drag. */
+const canVibrate = typeof navigator.vibrate === 'function';
+function buzz(kind) {
+  if (!store.buzz) return;
+  const taps = kind === 'wrong' ? 2 : kind === 'win' ? 3 : 1;
+  if (canVibrate) { navigator.vibrate(kind === 'wrong' ? [30, 60, 30] : kind === 'win' ? [20, 50, 20, 50, 40] : kind === 'cat' ? 25 : 10); return; }
+  const lab = $('hapticLabel');
+  lab.click();
+  for (let k = 1; k < taps; k++) setTimeout(() => lab.click(), k * 110);
+}
+
+/* Hints: find the simplest logical step, spotlight it on the board and explain it. */
+const tint = (p, g) => { const f = fabrics(p)[g]; return `<b class="tint f${f}">${FABRIC_NAMES[f]}</b>`; };
+const tints = (p, gs) => listJoin(gs.map(g => tint(p, g)));
+const unitHtml = (p, u, capital) => u.kind === 'region' ? `${capital ? 'The' : 'the'} ${tint(p, u.idx)} patch` : (capital ? cap(u.kind === 'row' ? 'row' : 'column') : (u.kind === 'row' ? 'row' : 'column')) + ' ' + (u.idx + 1);
+const lineCellsOf = (n, axis, l) => [...Array(n)].map((_, k) => axis === 0 ? l * n + k : k * n + l);
+
+// Turn a hint into words, outlines and spotlit squares.
+function hintView(h) {
+  const g = game(), p = g.p, n = p.n, FB = fabrics(p);
+  const N = h.out ? h.out.length : 0;
+  const pawIt = N === 1 ? 'Paw the highlighted square.' : `Paw all ${N} highlighted squares.`;
+  const lineOl = (axis, l) => ({ cells: lineCellsOf(n, axis, l), color: '#fff', label: { axis, l } });
+  const regOl = (gi, cells, inner) => ({ cells: cells || p.regions.map((r, i) => r === gi ? i : -1).filter(i => i >= 0), color: FAB[FB[gi]], inset: inner ? 8 : 3.5 });
+  const linesOl = (axis, ls) => ({ cells: ls.flatMap(l => lineCellsOf(n, axis, l)), color: '#fff', labels: ls.map(l => ({ axis, l })) });
+  const unitOl = (u, cells) => u.kind === 'region' ? regOl(u.idx, cells) : { cells: cells || u.cells, color: '#fff', label: { axis: u.kind === 'row' ? 0 : 1, l: u.idx } };
+    const v = { text: '', outlines: [], out: h.out || [], cat: null, bad: null, dream: [] };
+  const L = (axis, l) => lineName(axis, l), LS = (axis, ls) => linesName(axis, ls);
+  const rows = axis => axis === 0 ? 'rows' : 'columns';
+  switch (h.type) {
+    case 'single':
+      v.text = h.unit.kind === 'region' && h.unit.cells.length === 1
+        ? `The ${tint(p, h.unit.idx)} patch is just one square, so its cat has to go right there.`
+        : h.unit.kind === 'region'
+        ? `Only one ${tint(p, h.unit.idx)} square is still open, so the ${tint(p, h.unit.idx)} cat must go there.`
+        : `${unitHtml(p, h.unit, true)} has only one open square left. Every other square in it is pawed, crossed out or ruled out by a cat, so its cat must go there.`;
+      v.text += `<em>Place a cat on the highlighted square.</em>`;
+      v.outlines.push(unitOl(h.unit)); v.cat = h.cell; break;
+    case 'reveal':
+      v.text = `There's no easy step left from here, so here's the next cat to get you going.<em>Place a cat on the highlighted square.</em>`;
+      v.cat = h.cell; break;
+    case 'badPaw':
+      v.text = `There's a paw print on a square that actually needs a cat. ` + (h.unit ? `If that square stayed empty, the rules would eventually leave ${unitHtml(p, h.unit)} with nowhere for its cat.` : `It's the only spot that fits with the rest of the board.`) + `<em>Remove the highlighted paw.</em>`;
+      if (h.unit) v.outlines.push(unitOl(h.unit)); v.bad = h.cell; break;
+    case 'attack': {
+      const r = Math.floor(h.cell / n) + 1, c = h.cell % n + 1;
+      v.text = `Your cat in row ${r}, column ${c} rules out ${N === 1 ? '1 more square' : N + ' more squares'}. Each one shares its row, its column or the ${tint(p, p.regions[h.cell])} patch, or touches it.<em>${pawIt}</em>`;
+      v.outlines.push({ cells: [h.cell], color: '#fff' }); break;
+    }
+    case 'patchInLine':
+      v.text = `All remaining ${tint(p, h.region)} squares are in ${L(h.axis, h.line)}. That patch's cat must be in ${L(h.axis, h.line)}, so squares of other colors in ${L(h.axis, h.line)} can't have a cat.<em>${pawIt}</em>`;
+      v.outlines.push(lineOl(h.axis, h.line), regOl(h.region, h.focus, true)); break;
+    case 'lineInPatch':
+      v.text = `Every open square in ${L(h.axis, h.line)} is ${tint(p, h.region)}. ${cap(L(h.axis, h.line))} needs a cat, so the ${tint(p, h.region)} cat is in it, and ${tint(p, h.region)} squares outside ${L(h.axis, h.line)} can't have one.<em>${pawIt}</em>`;
+      v.outlines.push(lineOl(h.axis, h.line), regOl(h.region, h.focus.concat(h.out), true)); break;
+    case 'block':
+      v.text = `${unitHtml(p, h.unit, true)} still needs a cat, and only the outlined squares are left for it. A cat on ${N === 1 ? 'the highlighted square' : 'any highlighted square'} would rule out all of them at once, so ${N === 1 ? 'that square' : 'those squares'} can't have a cat.<em>${pawIt}</em>`;
+      v.outlines.push(unitOl(h.unit, h.focus)); break;
+    case 'patchGroup':
+      v.text = `The ${tints(p, h.regions)} patches only have open squares in ${LS(h.axis, h.lines)}. ${cap(word(h.regions.length))} patches need ${word(h.regions.length)} cats, which use up those ${rows(h.axis)}, so other colors in ${LS(h.axis, h.lines)} can't have a cat.<em>${pawIt}</em>`;
+      v.outlines.push(linesOl(h.axis, h.lines)); break;
+    case 'lineGroup':
+      v.text = `${cap(LS(h.axis, h.lines))} only have open squares in the ${tints(p, h.regions)} patches. Those ${word(h.lines.length)} ${rows(h.axis)} need ${word(h.lines.length)} cats, so those patches' cats are all inside them, and their squares outside ${LS(h.axis, h.lines)} can't have one.<em>${pawIt}</em>`;
+      v.outlines.push(linesOl(h.axis, h.lines)); break;
+    case 'chain':
+      v.text = `Picture a cat on the highlighted square. It would force cats onto the faded squares, one after another, until ${unitHtml(p, h.unit)} has no open square left. That can't happen, so no cat goes there.<em>Paw the highlighted square.</em>`;
+      v.outlines.push(unitOl(h.unit)); v.dream = h.chain || []; break;
+    default:
+      v.text = `Here's the next step.`;
+  }
+  return v;
+}
+
+// Dashed outline around a set of squares, inset a little so it sits inside the seams.
+function outlinePath(cells, n, s, inset) {
+  const S = new Set(cells), has = (r, c) => r >= 0 && c >= 0 && r < n && c < n && S.has(r * n + c);
+  const d = inset || 3.5, segs = [];
+  const sides = [[-1, 0, 0, 1], [1, 0, 0, -1], [0, -1, -1, 0], [0, 1, 1, 0]]; // [nr,nc,tr,tc]
+  for (const i of S) {
+    const r = Math.floor(i / n), c = i % n;
+    for (const [nr, nc, tr, tc] of sides) {
+      if (has(r + nr, c + nc)) continue;
+      const cx = (c + .5) * s + nc * (s / 2 - d), cy = (r + .5) * s + nr * (s / 2 - d);
+      const end = sign => {
+        const ar = r + tr * sign, ac = c + tc * sign;
+        const k = !has(ar, ac) ? -d : has(ar + nr, ac + nc) ? d : 0;
+        return [cx + tc * sign * (s / 2 + k), cy + tr * sign * (s / 2 + k)];
+      };
+      const a = end(-1), b = end(1);
+      segs.push(`M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`);
+    }
+  }
+  return segs.join('');
+}
+
+let curView = null, hideTimer = 0;
+function drawOverlay() {
+  const svg = $('hlayer'), g = game();
+  if (!curView || !g) { svg.innerHTML = ''; return; }
+  const n = g.p.n, W = boardEl.clientWidth, s = W / n;
+  svg.style.left = (boardEl.offsetLeft + boardEl.clientLeft) + 'px';
+  svg.style.top = (boardEl.offsetTop + boardEl.clientTop) + 'px';
+  svg.setAttribute('width', W); svg.setAttribute('height', W);
+  svg.setAttribute('viewBox', `0 0 ${W} ${W}`);
+  let html = '';
+  curView.outlines.forEach((o, k) => {
+    const d = outlinePath(o.cells, n, s, o.inset);
+    html += `<g class="ol" style="animation-delay:${k * 120}ms"><path class="under" d="${d}"/><path class="ants" d="${d}" style="stroke:${o.color}"/>`;
+    for (const lb of o.labels || (o.label ? [o.label] : [])) {
+      const x = lb.axis === 1 ? (lb.l + .5) * s : -3, y = lb.axis === 1 ? W + 3 : (lb.l + .5) * s;
+      html += `<g class="lab"><rect x="${x - 11}" y="${y - 10}" width="22" height="20" rx="10"/><text x="${x}" y="${y + 1}">${lb.l + 1}</text></g>`;
+    }
+    html += '</g>';
+  });
+  svg.innerHTML = html;
+  svg.classList.remove('gone');
+}
+
+function showHint() {
+  const g = game(); if (!g || g.done || g.lives <= 0) return;
+  // With Auto paws on, squares your cats rule out are already shown, so skip to the next real step.
+  const c2 = g.c.slice();
+  let h = E.hint(g.p, c2);
+  while (h && h.type === 'attack' && store.auto) { h.out.forEach(i => { c2[i] = 1; }); h = E.hint(g.p, c2); }
+  if (!h) return;
+  g.h = (g.h || 0) + 1; save();
+  clearTimeout(hideTimer);
+  clearHighlights();
+  curHint = h; curView = hintView(h);
+  const v = curView, els = boardEl.children, n = g.p.n, fab = fabrics(g.p);
+  const lit = new Set();
+  v.outlines.forEach(o => o.cells.forEach(i => lit.add(i)));
+  v.out.forEach(i => lit.add(i)); v.dream.forEach(i => lit.add(i));
+  if (v.cat != null) lit.add(v.cat);
+  if (v.bad != null) lit.add(v.bad);
+  lit.forEach(i => els[i].classList.add('lit'));
+  const order = [...v.out].sort((a, b) => a - b);
+  order.forEach((i, k) => {
+    const el = els[i];
+    el.style.setProperty('--ld', 250 + k * 70 + 'ms');
+    el.classList.add('t-out');
+    el.insertAdjacentHTML('beforeend', pawSvg('ghost'));
+  });
+  if (v.cat != null) { els[v.cat].style.setProperty('--ld', '250ms'); els[v.cat].classList.add('t-cat'); els[v.cat].insertAdjacentHTML('beforeend', catSvg(fab[g.p.regions[v.cat]], 'ghost')); }
+  if (v.bad != null) { els[v.bad].style.setProperty('--ld', '250ms'); els[v.bad].classList.add('t-bad'); }
+  v.dream.forEach(i => els[i].insertAdjacentHTML('beforeend', catSvg(fab[g.p.regions[i]], 'ghost dream')));
+  boardEl.classList.add('dim');
+  drawOverlay();
+  $('hintText').innerHTML = v.text;
+  $('hintApply').textContent = 'Apply';
+  $('top').classList.add('hinting'); $('bot').classList.add('hinting');
+  for (const id of ['hintBar', 'applyBar']) {
+    const el = $(id); el.hidden = false; el.classList.remove('closing');
+    el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+  }
+  requestAnimationFrame(drawOverlay); // the board can shrink once the banner takes the level row's place
+  $('hintApply').focus({ preventScroll: true });
+}
+
+function clearHighlights() {
+  [...boardEl.children].forEach(el => {
+    el.classList.remove('lit', 't-out', 't-cat', 't-bad');
+    el.style.removeProperty('--ld');
+    el.querySelectorAll('.ghost').forEach(x => x.remove());
+  });
+  boardEl.classList.remove('dim');
+}
+function hideHint() {
+  const was = !!curHint;
+  curHint = null; curView = null; clearHighlights();
+  const svg = $('hlayer');
+  if (!was) { svg.innerHTML = ''; return; }
+  svg.classList.add('gone');
+  $('hintBar').classList.add('closing'); $('applyBar').classList.add('closing');
+  clearTimeout(hideTimer);
+  hideTimer = setTimeout(() => {
+    $('hintBar').hidden = $('applyBar').hidden = true;
+    $('top').classList.remove('hinting'); $('bot').classList.remove('hinting');
+    svg.innerHTML = '';
+  }, reduceMotion ? 0 : 220);
+}
+function applyHint() {
+  const h = curHint, g = game(); if (!h || !g) return;
+  hideHint();
+  if (h.type === 'single' || h.type === 'reveal') {
+    g.c[h.cell] = 2; g.note = `There's the cat for ${patchName(g.p, g.p.regions[h.cell])}.`; g.warn = false;
+    buzz('cat');
+    save(); render(); ripple(h.cell); checkWin();
+  } else if (h.type === 'badPaw') {
+    buzz('paw');
+    changePaws(g2 => { g2.c[h.cell] = 0; });
+  } else {
+    buzz('paw');
+    changePaws(g2 => { h.out.forEach(i => { if (g2.c[i] === 0) g2.c[i] = 1; }); }, { stagger: true });
+  }
+}
+
+function loadPuzzle(id, fresh) {
+  hideHint();
+  store.level = id; renderLevels();
+  $('win').hidden = $('lost').hidden = true;
+  undoStack = []; lastTap = null;
+  const show = () => { buildBoard(); render({ still: true }); renderHearts(); save(); queuePrefetch(); boardEl.classList.remove('out'); };
+  boardEl.classList.add('out');
+  if (store.games[id] && !fresh) { setTimeout(show, 160); return; }
+  const use = p => {
+    store.games[id] = { p, c: new Array(p.n * p.n).fill(0), t: 0, h: 0, lives: LIVES, done: false, note: '' };
+    $('loading').hidden = true;
+    show();
+  };
+  if (prefetch[id]) { const p = prefetch[id]; delete prefetch[id]; setTimeout(() => use(p), 160); return; }
+  const want = ++loadToken;
+  setTimeout(() => { if (want === loadToken && waiting) $('loading').hidden = false; }, 200);
+  waiting = true;
+  requestPuzzle(id).then(p => { if (want === loadToken && store.level === id) { waiting = false; use(p); } else prefetch[id] = p; });
+}
+let loadToken = 0, waiting = false;
+
+function retryBoard() {
+  const g = game(); if (!g) return;
+  g.c = g.c.map(() => 0); g.t = 0; g.lives = LIVES; g.done = false; g.note = ''; g.h = 0;
+  $('lost').hidden = true; undoStack = [];
+  boardEl.classList.add('out');
+  setTimeout(() => { buildBoard(); render({ still: true }); renderHearts(); save(); boardEl.classList.remove('out'); }, 160);
+}
+
+let prefetching = {};
+function queuePrefetch() {
+  const id = store.level;
+  if (prefetch[id] || prefetching[id]) return;
+  prefetching[id] = true;
+  setTimeout(() => requestPuzzle(id).then(p => { prefetch[id] = p; prefetching[id] = false; }), worker ? 300 : 1500);
+}
+
+function tick() {
+  const now = performance.now(), g = game();
+  if (g && !g.done && g.lives > 0 && !document.hidden && $('rules').hidden && lastTick) {
+    g.t += now - lastTick;
+    $('time').textContent = fmt(g.t);
+  }
+  lastTick = now;
+}
+
+// Pointer play: tap toggles a paw, a quick double-tap tries a cat, drag paints paws.
+boardEl.addEventListener('pointerdown', e => {
+  const el = e.target.closest('.cell'); const g = game();
+  if (!el || !g || g.done || g.lives <= 0 || e.button > 0) return;
+  e.preventDefault();
+  const i = +el.dataset.i;
+  drag = { start: i, moved: false, before: g.c.slice(), erase: g.c[i] === 1, id: e.pointerId };
+  try { boardEl.setPointerCapture(e.pointerId); } catch (err) {}
+});
+boardEl.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('.cell');
+  if (!el || !boardEl.contains(el)) return;
+  const g = game(), i = +el.dataset.i;
+  if (!drag.moved && i === drag.start) return;
+  const paint = j => { if (drag.erase ? g.c[j] === 1 : g.c[j] === 0) g.c[j] = drag.erase ? 0 : 1; };
+  if (!drag.moved) { drag.moved = true; lastTap = null; hideHint(); paint(drag.start); }
+  paint(i); render();
+});
+const endDrag = e => {
+  if (!drag || (e && e.pointerId !== drag.id)) return;
+  const d = drag; drag = null;
+  const g = game();
+  if (!d.moved) {
+    if (e.type !== 'pointerup') return;
+    const now = performance.now();
+    if (lastTap && lastTap.i === d.start && now - lastTap.t < DOUBLE_TAP_MS) {
+      // Second tap of a double-tap: take back the first tap's paw, then try a cat.
+      if (lastTap.undo) { g.c[d.start] = lastTap.was; if (undoStack[undoStack.length - 1] === lastTap.undo) undoStack.pop(); }
+      lastTap = null;
+      tryCat(d.start);
+    } else {
+      const was = g.c[d.start];
+      if (was >= 2) { nope(d.start); lastTap = { i: d.start, t: now, was, undo: null }; return; }
+      togglePaw(d.start);
+      lastTap = { i: d.start, t: now, was, undo: undoStack[undoStack.length - 1] };
+    }
+    return;
+  }
+  if (g.c.some((v, i) => v !== d.before[i])) { pushUndo(d.before); g.note = ''; if (e.type === 'pointerup') buzz('paw'); }
+  save(); render();
+};
+boardEl.addEventListener('pointerup', endDrag);
+boardEl.addEventListener('pointercancel', endDrag);
+boardEl.addEventListener('dblclick', e => e.preventDefault());
+boardEl.addEventListener('click', e => {
+  const el = e.target.closest('.cell');
+  if (el && e.detail === 0) togglePaw(+el.dataset.i); // keyboard Enter / Space
+});
+boardEl.addEventListener('keydown', e => {
+  const el = e.target.closest('.cell'); const g = game();
+  if (!el || !g) return;
+  const n = g.p.n, i = +el.dataset.i, r = Math.floor(i / n), c = i % n;
+  const moves = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+  if (moves[e.key]) {
+    e.preventDefault();
+    const rr = Math.min(n - 1, Math.max(0, r + moves[e.key][0])), cc = Math.min(n - 1, Math.max(0, c + moves[e.key][1]));
+    boardEl.children[rr * n + cc].focus();
+  } else if (e.key === 'c') { e.preventDefault(); tryCat(i); }
+  else if (e.key === 'x' || e.key === 'p') { e.preventDefault(); togglePaw(i); }
+});
+
+$('levels').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (b && b.dataset.l !== store.level) loadPuzzle(b.dataset.l);
+});
+$('undo').onclick = () => {
+  const g = game(); if (!undoStack.length || g.done || g.lives <= 0) return;
+  const snap = undoStack.pop();
+  g.c = g.c.map((v, i) => v >= 2 ? v : (snap[i] >= 2 ? 0 : snap[i]));
+  g.note = ''; hideHint(); save(); render();
+};
+$('hint').onclick = () => { if (curHint) hideHint(); else showHint(); };
+$('hintClose').onclick = hideHint;
+$('hintApply').onclick = applyHint;
+$('clear').onclick = () => changePaws(g => { g.c = g.c.map(v => v === 1 ? 0 : v); });
+$('new').onclick = () => loadPuzzle(store.level, true);
+$('auto').onchange = e => { store.auto = e.target.checked; save(); render({ stagger: true }); };
+$('buzz').onchange = e => { store.buzz = e.target.checked; save(); buzz('paw'); };
+$('rulesBtn').onclick = () => { $('rules').hidden = false; $('rulesOk').focus(); };
+$('rulesOk').onclick = () => { $('rules').hidden = true; store.seenRules = true; save(); };
+$('winLook').onclick = () => { $('win').hidden = true; };
+$('winNext').onclick = () => loadPuzzle(store.level, true);
+$('winUp').onclick = () => { const li = LEVELS.findIndex(l => l.id === store.level); loadPuzzle(LEVELS[Math.min(li + 1, LEVELS.length - 1)].id, true); };
+$('lostRetry').onclick = retryBoard;
+$('lostNew').onclick = () => loadPuzzle(store.level, true);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { $('rules').hidden = true; $('win').hidden = true; hideHint(); }
+  if ((e.metaKey || e.ctrlKey) && e.key === 'z') { e.preventDefault(); $('undo').click(); }
+});
+document.addEventListener('visibilitychange', () => { lastTick = performance.now(); save(); });
+window.addEventListener('pagehide', save);
+const ro = new ResizeObserver(sizeBoard); ro.observe(stage);
+
+function start(data) {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+  const src = (data && data.games) ? data : saved;
+  if (src && src.games) store = Object.assign(store, src);
+  if (!LEVELS.some(l => l.id === store.level)) store.level = 'beginner';
+  for (const id in store.games) { const g = store.games[id]; if (g && g.lives == null) g.lives = LIVES; }
+  $('auto').checked = !!store.auto;
+  if (store.buzz == null) store.buzz = true;
+  $('buzz').checked = !!store.buzz;
+  loadPuzzle(store.level);
+  if (!store.seenRules) $('rules').hidden = false;
+  setInterval(tick, 500);
+}
+window.claude?.hot?.snapshot?.(() => store);
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
