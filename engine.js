@@ -1,6 +1,6 @@
-/* Catdoku puzzle engine: generator, solver and difficulty grader.
-   Rules: an N x N board split into N coloured regions. Place N cats so that
-   every row, every column and every region holds exactly one cat, and no two
+/* Catdoku puzzle engine: generator, solver, difficulty grader and hint finder.
+   Rules: an N x N board split into N coloured patches. Place N cats so that
+   every row, every column and every patch holds exactly one cat, and no two
    cats touch, diagonals included. Every generated board has one solution. */
 (function (root) {
   'use strict';
@@ -27,7 +27,6 @@
     return a;
   }
 
-  // Cat columns per row, no two in touching rows sharing or neighbouring a column.
   function placeCats(n, r) {
     const cols = new Array(n), used = new Array(n).fill(false);
     const go = row => {
@@ -56,7 +55,6 @@
     const reg = new Array(n * n).fill(-1);
     const size = new Array(n).fill(1);
     cats.forEach((c, row) => { reg[row * n + c] = row; });
-    // Uneven growth weights give a mix of big and thin regions.
     const w = [...Array(n)].map(() => 0.25 + r() * r() * 3);
     let left = n * n - n;
     while (left > 0) {
@@ -77,7 +75,6 @@
     return reg;
   }
 
-  // Exhaustive solver. Returns up to `limit` solutions (arrays of column per row).
   function solve(n, reg, limit) {
     const sols = [], cols = new Array(n), colUsed = new Array(n).fill(false);
     const regUsed = new Array(n).fill(false);
@@ -109,7 +106,6 @@
     return seen.size === cells.length;
   }
 
-  // Nudge region borders until only the planted solution remains.
   function makeUnique(n, reg, cats, r) {
     const seed = new Set(cats.map((c, row) => row * n + c));
     for (let tries = 0; tries < n * n * 3; tries++) {
@@ -128,132 +124,225 @@
     return false;
   }
 
-  /* Human-style solver used to grade boards.
-     Tier 1: single spot left in a row, column or region; a region held in one
-       row or column clears the rest of that line (and the reverse).
-     Tier 2: a spot whose cat would wipe out a whole row, column or region;
-       two or three regions squeezed into the same rows or columns.
-     Tier 3: any number of regions sharing lines, and trying a cat to see it
-       break the board after tier 1 steps. */
-  function logic(n, reg, maxTier) {
-    const N = n * n;
-    const cand = new Array(N).fill(true), cat = new Array(N).fill(false);
-    const units = [];
-    for (let k = 0; k < n; k++) {
-      units.push([...Array(n)].map((_, c) => k * n + c));
-      units.push([...Array(n)].map((_, r) => r * n + k));
-    }
+  /* Shared board knowledge: units (rows, columns, patches), what each cell rules out. */
+  function context(n, reg) {
+    const N = n * n, units = [];
+    for (let k = 0; k < n; k++) units.push({ kind: 'row', idx: k, cells: [...Array(n)].map((_, c) => k * n + c) });
+    for (let k = 0; k < n; k++) units.push({ kind: 'col', idx: k, cells: [...Array(n)].map((_, r) => r * n + k) });
     const regCells = [...Array(n)].map(() => []);
     for (let i = 0; i < N; i++) regCells[reg[i]].push(i);
-    units.push(...regCells);
-    const around = i => {
-      const r = Math.floor(i / n), c = i % n, out = [];
+    regCells.forEach((cells, g) => units.push({ kind: 'region', idx: g, cells }));
+    const HIT = [...Array(N)].map((_, i) => {
+      const r = Math.floor(i / n), c = i % n, out = new Set();
       for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
         const rr = r + dr, cc = c + dc;
-        if ((dr || dc) && rr >= 0 && rr < n && cc >= 0 && cc < n) out.push(rr * n + cc);
+        if (rr >= 0 && rr < n && cc >= 0 && cc < n) out.add(rr * n + cc);
       }
-      return out;
-    };
-    const hits = i => {
-      const r = Math.floor(i / n), c = i % n, out = new Set(around(i));
       for (let k = 0; k < n; k++) { out.add(r * n + k); out.add(k * n + c); }
       for (const j of regCells[reg[i]]) out.add(j);
       out.delete(i);
-      return out;
-    };
-    const HIT = [...Array(N)].map((_, i) => hits(i));
+      return [...out];
+    });
+    const HS = HIT.map(a => new Set(a));
+    const ctx = { n, N, reg, units, regCells, HIT, HS };
+    ctx.place = (cd, ct, i) => { ct[i] = true; cd[i] = false; for (const j of HIT[i]) cd[j] = false; };
+    ctx.deadUnit = (cd, ct) => units.find(u => !u.cells.some(i => cd[i] || ct[i])) || null;
+    ctx.lineOf = (axis, i) => axis === 0 ? Math.floor(i / n) : i % n;
+    ctx.lineCells = (axis, l) => [...Array(n)].map((_, k) => axis === 0 ? l * n + k : k * n + l);
+    return ctx;
+  }
 
-    function place(cd, ct, i) { ct[i] = true; for (const j of HIT[i]) cd[j] = false; }
-    function broken(cd, ct) {
-      return units.some(u => !u.some(i => cd[i] || ct[i]));
-    }
-    // Tier-1 propagation on copies; returns false on contradiction.
-    function basic(cd, ct) {
-      let changed = true;
-      while (changed) {
-        changed = false;
-        for (const u of units) {
-          if (u.some(i => ct[i])) continue;
-          const open = u.filter(i => cd[i]);
-          if (open.length === 0) return false;
-          if (open.length === 1) { cd[open[0]] = false; place(cd, ct, open[0]); changed = true; }
-        }
-        if (lineLock(cd, ct, 1)) changed = true;
+  // Forced singles and one-patch-one-line locks until nothing changes. Records forced cats.
+  function propagate(ctx, cd, ct, forced) {
+    const { n, units, regCells, reg } = ctx;
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const u of units) {
+        if (u.cells.some(i => ct[i])) continue;
+        const open = u.cells.filter(i => cd[i]);
+        if (open.length === 0) return u;
+        if (open.length === 1) { ctx.place(cd, ct, open[0]); if (forced) forced.push(open[0]); changed = true; }
       }
-      return !broken(cd, ct);
-    }
-    // k regions whose open cells fit inside k rows (or columns) own those lines.
-    function lineLock(cd, ct, kmax) {
-      let changed = false;
-      const openRegs = [];
-      for (let g = 0; g < n; g++) if (!regCells[g].some(i => ct[i])) openRegs.push(g);
       for (const axis of [0, 1]) {
-        const lineOf = i => axis === 0 ? Math.floor(i / n) : i % n;
-        const lines = g => new Set(regCells[g].filter(i => cd[i]).map(lineOf));
-        const L = openRegs.map(lines);
-        const combos = (start, k, pick) => {
-          if (pick.length === k) {
-            const u = new Set();
-            for (const p of pick) for (const l of L[p]) u.add(l);
-            if (u.size === k) {
-              const owners = new Set(pick.map(p => openRegs[p]));
-              for (let i = 0; i < N; i++) if (cd[i] && u.has(lineOf(i)) && !owners.has(reg[i])) { cd[i] = false; changed = true; }
-            }
-            return;
-          }
-          for (let s = start; s < L.length; s++) if (L[s].size <= k) combos(s + 1, k, pick.concat(s));
-        };
-        for (let k = 1; k <= Math.min(kmax, openRegs.length - 1); k++) combos(0, k, []);
-        // A line whose open cells all sit in one region: that region lives in this line.
-        if (kmax >= 1) for (let l = 0; l < n; l++) {
-          const cells = [...Array(n)].map((_, k) => axis === 0 ? l * n + k : k * n + l);
+        for (let g = 0; g < n; g++) {
+          if (regCells[g].some(i => ct[i])) continue;
+          const ls = new Set(regCells[g].filter(i => cd[i]).map(i => ctx.lineOf(axis, i)));
+          if (ls.size !== 1) continue;
+          const l = [...ls][0];
+          for (const i of ctx.lineCells(axis, l)) if (cd[i] && reg[i] !== g) { cd[i] = false; changed = true; }
+        }
+        for (let l = 0; l < n; l++) {
+          const cells = ctx.lineCells(axis, l);
           if (cells.some(i => ct[i])) continue;
           const gs = new Set(cells.filter(i => cd[i]).map(i => reg[i]));
-          if (gs.size === 1) {
-            const g = [...gs][0];
-            for (const i of regCells[g]) if (cd[i] && lineOf(i) !== l) { cd[i] = false; changed = true; }
-          }
+          if (gs.size !== 1) continue;
+          const g = [...gs][0];
+          for (const i of regCells[g]) if (cd[i] && ctx.lineOf(axis, i) !== l) { cd[i] = false; changed = true; }
         }
       }
-      return changed;
     }
+    return ctx.deadUnit(cd, ct);
+  }
 
-    let tierUsed = 1, steps = 0;
-    for (let guard = 0; guard < 500; guard++) {
-      if (cat.filter(Boolean).length === n) return { solved: true, tier: tierUsed, steps };
-      steps++;
-      let progressed = false;
-      // Tier 1
-      for (const u of units) {
-        if (u.some(i => cat[i])) continue;
-        const open = u.filter(i => cand[i]);
-        if (open.length === 1) { cand[open[0]] = false; place(cand, cat, open[0]); progressed = true; break; }
-      }
-      if (progressed) continue;
-      if (lineLock(cand, cat, 1)) continue;
-      if (maxTier < 2) break;
-      // Tier 2
-      for (let i = 0; i < N && !progressed; i++) {
-        if (!cand[i]) continue;
-        const cd = cand.slice(), ct = cat.slice();
-        cd[i] = false; place(cd, ct, i);
-        if (broken(cd, ct)) { cand[i] = false; progressed = true; }
-      }
-      if (!progressed && lineLock(cand, cat, 3)) progressed = true;
-      if (progressed) { tierUsed = Math.max(tierUsed, 2); continue; }
-      if (maxTier < 3) break;
-      // Tier 3
-      if (lineLock(cand, cat, n - 1)) progressed = true;
-      for (let i = 0; i < N && !progressed; i++) {
-        if (!cand[i]) continue;
-        const cd = cand.slice(), ct = cat.slice();
-        cd[i] = false; place(cd, ct, i);
-        if (!basic(cd, ct)) { cand[i] = false; progressed = true; }
-      }
-      if (progressed) { tierUsed = 3; continue; }
-      break;
+  /* Find the simplest next deduction from a knowledge state.
+     cd[i]: a cat could still go here.  ct[i]: a cat is placed here.
+     Returns a step object, or null when nothing applies.
+     Tiers: 1 single / attack / one patch in one line; 2 blockers / small groups; 3 bigger groups / chains. */
+  function findStep(ctx, cd, ct, opts) {
+    const { n, N, units, regCells, reg } = ctx;
+    const maxTier = (opts && opts.maxTier) || 3;
+    const open = u => u.cells.filter(i => cd[i]);
+    const catless = u => !u.cells.some(i => ct[i]);
+
+    // Tier 1: a row, column or patch with one open square.
+    for (const u of units) {
+      if (!catless(u)) continue;
+      const o = open(u);
+      if (o.length === 1) return { type: 'single', tier: 1, cell: o[0], unit: u, focus: u.cells };
     }
-    return { solved: false, tier: tierUsed, steps };
+    // Tier 1: a patch whose open squares sit in one line, or a line whose open squares sit in one patch.
+    for (const axis of [0, 1]) {
+      for (let g = 0; g < n; g++) {
+        const u = units[2 * n + g];
+        if (!catless(u)) continue;
+        const o = open(u), ls = new Set(o.map(i => ctx.lineOf(axis, i)));
+        if (ls.size !== 1) continue;
+        const l = [...ls][0];
+        const out = ctx.lineCells(axis, l).filter(i => cd[i] && reg[i] !== g);
+        if (out.length) return { type: 'patchInLine', tier: 1, region: g, axis, line: l, focus: o, out };
+      }
+      for (let l = 0; l < n; l++) {
+        const cells = ctx.lineCells(axis, l);
+        if (cells.some(i => ct[i])) continue;
+        const o = cells.filter(i => cd[i]), gs = new Set(o.map(i => reg[i]));
+        if (gs.size !== 1) continue;
+        const g = [...gs][0];
+        const out = regCells[g].filter(i => cd[i] && ctx.lineOf(axis, i) !== l);
+        if (out.length) return { type: 'lineInPatch', tier: 1, region: g, axis, line: l, focus: o, out };
+      }
+    }
+    if (maxTier < 2) return null;
+    // Tier 2: squares whose cat would leave some row, column or patch with nowhere to go.
+    let best = null;
+    for (const u of units) {
+      if (!catless(u)) continue;
+      const o = open(u);
+      if (!o.length) continue;
+      const killers = [];
+      for (let i = 0; i < N; i++) {
+        if (!cd[i] || u.cells.includes(i)) continue;
+        const hit = ctx.HS[i];
+        if (o.every(j => hit.has(j))) killers.push(i);
+      }
+      if (killers.length && (!best || killers.length > best.out.length)) best = { type: 'block', tier: 2, unit: u, focus: o, out: killers };
+    }
+    if (best) return best;
+    // Tier 2/3: k patches packed into k lines (or k lines covered by k patches).
+    const openRegs = [];
+    for (let g = 0; g < n; g++) if (!regCells[g].some(i => ct[i])) openRegs.push(g);
+    for (let k = 2; k <= Math.min(maxTier >= 3 ? n - 1 : 2, openRegs.length - 1); k++) {
+      for (const axis of [0, 1]) {
+        const L = openRegs.map(g => new Set(regCells[g].filter(i => cd[i]).map(i => ctx.lineOf(axis, i))));
+        let found = null;
+        const pick = (start, chosen) => {
+          if (found) return;
+          if (chosen.length === k) {
+            const lines = new Set();
+            for (const p of chosen) for (const l of L[p]) lines.add(l);
+            if (lines.size !== k) return;
+            const gs = chosen.map(p => openRegs[p]);
+            const out = [];
+            for (let i = 0; i < N; i++) if (cd[i] && lines.has(ctx.lineOf(axis, i)) && !gs.includes(reg[i])) out.push(i);
+            if (out.length) found = { type: 'patchGroup', tier: k <= 2 ? 2 : 3, regions: gs, axis, lines: [...lines].sort((a, b) => a - b), focus: gs.flatMap(g => regCells[g].filter(i => cd[i])), out };
+            return;
+          }
+          for (let s = start; s < L.length; s++) if (L[s].size && L[s].size <= k) pick(s + 1, chosen.concat(s));
+        };
+        pick(0, []);
+        if (found) return found;
+        // Lines whose open squares all fall inside k patches.
+        const openLines = [];
+        for (let l = 0; l < n; l++) if (!ctx.lineCells(axis, l).some(i => ct[i])) openLines.push(l);
+        const G = openLines.map(l => new Set(ctx.lineCells(axis, l).filter(i => cd[i]).map(i => reg[i])));
+        const pick2 = (start, chosen) => {
+          if (found) return;
+          if (chosen.length === k) {
+            const gs = new Set();
+            for (const p of chosen) for (const g of G[p]) gs.add(g);
+            if (gs.size !== k) return;
+            const lines = chosen.map(p => openLines[p]);
+            const out = [];
+            for (const g of gs) for (const i of regCells[g]) if (cd[i] && !lines.includes(ctx.lineOf(axis, i))) out.push(i);
+            if (out.length) found = { type: 'lineGroup', tier: k <= 2 ? 2 : 3, regions: [...gs].sort((a, b) => a - b), axis, lines: lines.sort((a, b) => a - b), focus: lines.flatMap(l => ctx.lineCells(axis, l).filter(i => cd[i])), out };
+            return;
+          }
+          for (let s = start; s < G.length; s++) if (G[s].size && G[s].size <= k) pick2(s + 1, chosen.concat(s));
+        };
+        pick2(0, []);
+        if (found) return found;
+      }
+    }
+    if (maxTier < 3) return null;
+    // Tier 3: try a cat, follow the forced moves, hit a dead end.
+    for (let i = 0; i < N; i++) {
+      if (!cd[i]) continue;
+      const c2 = cd.slice(), t2 = ct.slice(), forced = [];
+      ctx.place(c2, t2, i);
+      const dead = propagate(ctx, c2, t2, forced);
+      if (dead) return { type: 'chain', tier: 3, cell: i, unit: dead, chain: forced, focus: dead.cells, out: [i] };
+    }
+    return null;
+  }
+
+  function applyStep(ctx, cd, ct, step) {
+    if (step.type === 'single') ctx.place(cd, ct, step.cell);
+    else for (const i of step.out) cd[i] = false;
+  }
+
+  function logic(n, reg, maxTier) {
+    const ctx = context(n, reg);
+    const cd = new Array(n * n).fill(true), ct = new Array(n * n).fill(false);
+    let tier = 1, steps = 0;
+    for (let guard = 0; guard < 600; guard++) {
+      if (ct.filter(Boolean).length === n) return { solved: true, tier, steps };
+      const s = findStep(ctx, cd, ct, { maxTier });
+      if (!s) break;
+      tier = Math.max(tier, s.tier); steps++;
+      applyStep(ctx, cd, ct, s);
+    }
+    return { solved: false, tier, steps };
+  }
+
+  /* Hint for a player's board. cells: 0 empty, 1 paw note, 2 cat (always correct), 3 wrong-guess cross.
+     Returns { type, ... } with the squares to highlight and what to change. */
+  function hint(p, cells) {
+    const n = p.n, ctx = context(n, p.regions);
+    const sol = new Set(p.solution.map((c, r) => r * n + c));
+    const badPaw = cells.findIndex((v, i) => v === 1 && sol.has(i));
+    if (badPaw >= 0) {
+      // Why a cat must be here: remove it as an option and watch the board break.
+      const cd = cells.map(v => v === 0 || v === 1), ct = cells.map(v => v === 2);
+      cells.forEach((v, i) => { if (v === 2) ctx.place(cd, ct, i); });
+      cd[badPaw] = false;
+      const dead = propagate(ctx, cd, ct, []);
+      return { type: 'badPaw', cell: badPaw, unit: dead, focus: dead ? dead.cells : [], out: [] };
+    }
+    const cd = cells.map(v => v === 0), ct = cells.map(v => v === 2);
+    cells.forEach((v, i) => { if (v === 2) ctx.place(cd, ct, i); });
+    // Squares a placed cat already rules out but that are still blank.
+    let attack = null;
+    cells.forEach((v, i) => {
+      if (v !== 2) return;
+      const out = ctx.HIT[i].filter(j => cells[j] === 0);
+      if (out.length && (!attack || out.length > attack.out.length)) attack = { type: 'attack', cell: i, focus: [i], out };
+    });
+    const step = findStep(ctx, cd, ct, { maxTier: 3 });
+    if (step && step.type === 'single') return step;
+    if (attack) return attack;
+    if (step) return step;
+    const left = p.solution.map((c, r) => r * n + c).find(i => cells[i] !== 2);
+    return left == null ? null : { type: 'reveal', cell: left, focus: [left], out: [] };
   }
 
   function generate(levelId, seed) {
@@ -268,7 +357,6 @@
       if (!makeUnique(n, reg, cats, r)) continue;
       const g = logic(n, reg, L.tier);
       if (!g.solved) continue;
-      // Renumber regions in reading order so colours spread nicely.
       const map = new Map();
       for (const g0 of reg) if (!map.has(g0)) map.set(g0, map.size);
       const out = { level: L.id, n, seed, regions: reg.map(g0 => map.get(g0)), solution: cats, tier: g.tier, attempts: attempt + 1 };
@@ -281,7 +369,11 @@
     return fallback;
   }
 
-  const api = { LEVELS, generate, solve, logic };
+  const api = { LEVELS, generate, solve, logic, hint, context };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CatdokuEngine = api;
+  // Run as a Web Worker: build boards off the main thread.
+  if (typeof importScripts === 'function' && typeof window === 'undefined') {
+    root.onmessage = e => root.postMessage({ id: e.data.id, level: e.data.level, puzzle: generate(e.data.level) });
+  }
 })(typeof self !== 'undefined' ? self : this);

@@ -15,10 +15,12 @@ Every board has exactly one answer and can be solved by logic alone.
 
 ## Controls
 
-- Tap a square once for a paw print (your note that no cat goes there), twice for a cat, a third time to clear.
+- **Tap** a square to leave a paw print, your note that no cat goes there. Tap again to pick it back up.
+- **Double-tap fast** to place a cat. A right guess locks the cat in. A wrong guess leaves a red ✕ and costs one of your 3 hearts. Lose all 3 and you can retry the board or start a new one.
 - Drag across squares to paw lots at once. Start the drag on a paw print to wipe paws instead.
-- Undo, Hint, Clear and New board buttons. Auto paws marks every square your cats already rule out.
-- Keyboard: arrow keys move, `c` places a cat, `x` or `p` places a paw, Backspace clears, Ctrl/Cmd+Z undoes.
+- **Hint** finds the simplest logical next step from where your board is, highlights the squares involved, and explains why (for example, "every open square of the teal patch is in row 4, so…"). Do the step yourself or tap the button to have it done.
+- Undo and Clear work on paw prints only. Cats and crosses stay put. Auto paws marks every square your cats already rule out.
+- Keyboard: arrow keys move, `c` tries a cat, `x` or `p` toggles a paw, Ctrl/Cmd+Z undoes.
 
 ## Levels
 

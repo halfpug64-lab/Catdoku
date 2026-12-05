@@ -7,8 +7,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Catdoku">
-<meta name="theme-color" content="#e7dcff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1d1430" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffe6d0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161a2e" media="(prefers-color-scheme: dark)">
 <title>Catdoku</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,77 +17,121 @@
 /* VOICE  cozy game, warm and playful but calm enough for long thinking
    IDEA   a patchwork quilt: each region is a fabric patch, cats nap on it, paw prints say "no cat here"
    PICTURE the board itself, stitched patches with drawn cats, filling most of the screen
-   COLOUR lilac ground, plum ink and quilt binding, ten fabric colours with prints
+   COLOUR warm apricot ground, navy ink and quilt binding, ten bright fabric colours with prints
    TYPE   Fredoka for the title and numbers, Nunito for text
    LAYOUT phone: title, levels, board, tools stacked. Wide landscape: board left, panel right */
-:root{color-scheme:light dark;--bg:light-dark(#e7dcff,#1d1430);--ink:light-dark(#2b1d40,#f1eaff);--soft:light-dark(#5d4c78,#bfb2d9);--panel:light-dark(#f6f1ff,#2a1f42);--line:light-dark(#cbbcec,#3f3260);--accent:#e6457a;--bind:light-dark(#2b1d40,#0f0a1a);--fm:100%;--seam:light-dark(#2b1d40,#0f0a1a);--thin:light-dark(rgba(43,29,64,.22),rgba(0,0,0,.35))}
+:root{color-scheme:light dark;--bg:light-dark(#ffe6d0,#161a2e);--ink:light-dark(#1f2440,#f3f0ea);--soft:light-dark(#6a5a63,#aab0c8);--panel:light-dark(#fffaf5,#232842);--line:light-dark(#f2c9a8,#363d5e);--accent:#e8436f;--gold:#ffc83d;--bind:light-dark(#1f2440,#0b0e1c);--fm:100%;--seam:light-dark(#1f2440,#0b0e1c);--thin:light-dark(rgba(31,36,64,.2),rgba(0,0,0,.35));--spring:cubic-bezier(.3,1.5,.5,1)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark;--fm:74%}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--fm:74%}}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0;background:var(--bg)}
+html,body{height:100%;margin:0;background:var(--bg);touch-action:manipulation}
 body{color:var(--ink);font:16px/1.5 Nunito,ui-rounded,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 button{font:inherit;color:inherit}
 .app{height:100%;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top" "board" "bot";gap:10px;padding:max(10px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));max-width:820px;margin:0 auto}
 .top{grid-area:top;display:grid;gap:10px}
-.bot{grid-area:bot;display:grid;gap:10px}
-.head{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.bot{grid-area:bot;display:grid;gap:10px;align-content:start;position:relative}
+.head{display:flex;align-items:center;gap:4px 10px;justify-content:space-between;flex-wrap:wrap}
 h1{font:700 34px/1.05 Fredoka,ui-rounded,system-ui,sans-serif;letter-spacing:-.02em;margin:0;display:flex;align-items:center;gap:8px}
-h1 svg{width:38px;height:38px;flex:none}
-.clock{font:600 22px/1 Fredoka,ui-rounded,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;display:flex;align-items:center;gap:8px}
-.clock small{font:700 13px/1 Nunito,sans-serif;color:var(--soft)}
+h1 svg{width:38px;height:38px;flex:none;animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-3px) rotate(-4deg)}}
+.stats{display:flex;align-items:center;gap:10px}
+.hearts{display:flex;gap:2px}
+.hearts svg{width:24px;height:24px;fill:var(--accent);transition:fill .3s,opacity .3s}
+.hearts svg.gone{fill:var(--line);opacity:.8}
+.hearts svg.break{animation:heartBreak .7s ease both}
+@keyframes heartBreak{0%{transform:scale(1)}30%{transform:scale(1.5) rotate(-12deg);fill:var(--accent)}60%{transform:scale(.8) rotate(10deg) translateY(4px)}100%{transform:none}}
+.clock{font:600 22px/1 Fredoka,ui-rounded,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .levels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.levels button{min-height:50px;border:2px solid var(--line);background:var(--panel);border-radius:12px;padding:4px 2px;font-weight:800;font-size:13px;line-height:1.15;cursor:pointer;display:grid;place-content:center;gap:2px}
+.levels button{min-height:50px;border:2px solid var(--line);background:var(--panel);border-radius:12px;padding:4px 2px;font-weight:800;font-size:13px;line-height:1.15;cursor:pointer;display:grid;place-content:center;gap:2px;transition:background .25s,color .25s,border-color .25s,transform .12s}
 .levels button span{font:600 12px/1 Fredoka,sans-serif;color:var(--soft)}
 .levels button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .levels button[aria-pressed=true] span{color:inherit;opacity:.8}
 .levels button.solved::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);margin:0 auto}
 .stage{grid-area:board;display:grid;place-items:center;position:relative}
-.board{display:grid;border:6px solid var(--bind);border-radius:16px;overflow:hidden;background:var(--bind);touch-action:none;box-shadow:0 6px 0 color-mix(in oklab,var(--bind) 55%,transparent);position:relative}
-.cell{appearance:none;border:0;padding:0;margin:0;position:relative;cursor:pointer;background-color:color-mix(in oklab,var(--fab) var(--fm),#140d1f);display:grid;place-items:center;outline-offset:-4px}
-.cell:focus-visible{outline:3px solid var(--accent);z-index:2}
-.cell svg{width:78%;height:78%;pointer-events:none}
-.cell .paw{width:38%;height:38%;opacity:.55;fill:var(--seam)}
-.cell .paw.auto{opacity:.22}
-.cell.bad{background-image:repeating-linear-gradient(45deg,rgba(214,26,64,.55) 0 5px,transparent 5px 11px)}
-.cell.flash{animation:flash .9s ease 2}
-@keyframes flash{50%{filter:brightness(1.35) saturate(1.3)}}
-.cell .cat{transform-origin:50% 90%;animation:pop .22s ease-out}
-@keyframes pop{from{transform:scale(.4)}to{transform:scale(1)}}
-.board.won .cell .cat{animation:nap 1.6s ease-in-out infinite alternate}
+.board{display:grid;border:6px solid var(--bind);border-radius:16px;overflow:hidden;background:var(--bind);touch-action:none;box-shadow:0 6px 0 color-mix(in oklab,var(--bind) 55%,transparent);position:relative;transition:opacity .2s,transform .25s var(--spring),width .25s ease,height .25s ease}
+.board.out{opacity:0;transform:scale(.94)}
+.board.shake{animation:boardShake .4s ease}
+@keyframes boardShake{20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+.cell{appearance:none;border:0;padding:0;margin:0;position:relative;cursor:pointer;background-color:color-mix(in oklab,var(--fab) var(--fm),#0b0e1c);display:grid;place-items:center;outline-offset:-4px}
+.cell>svg{grid-area:1/1;pointer-events:none;position:relative;z-index:1}
+.cell.enter{animation:cellIn .5s var(--spring) both;animation-delay:var(--d)}
+@keyframes cellIn{from{opacity:0;transform:scale(.4) rotate(-8deg)}}
+.cell:focus-visible{outline:3px solid var(--accent);z-index:3}
+.cell .cat{width:80%;height:80%;transform-origin:50% 85%}
+.cell .cat.pop{animation:catIn .6s var(--spring) both}
+@keyframes catIn{0%{transform:scale(0) translateY(40%) rotate(-14deg)}60%{transform:scale(1.15) translateY(-8%) rotate(5deg)}100%{transform:none}}
+.cell .paw{width:40%;height:40%;opacity:.55;fill:var(--seam)}
+.cell .paw.auto{opacity:.2}
+.cell .paw.stamp{animation:stamp .32s ease-out both;animation-delay:var(--sd,0ms)}
+@keyframes stamp{from{transform:scale(1.9) rotate(-20deg);opacity:0}}
+.cell .paw.auto.stamp{animation:fadeIn .4s ease both;animation-delay:var(--sd,0ms)}
+@keyframes fadeIn{from{opacity:0}}
+.cell .leave{animation:leave .25s ease-in both}
+@keyframes leave{to{transform:scale(0) rotate(25deg);opacity:0}}
+.cell .cross{width:56%;height:56%;fill:none;stroke:#e8436f;stroke-width:14;stroke-linecap:round;filter:drop-shadow(0 2px 0 rgba(11,14,28,.45))}
+.cell .cross path{stroke-dasharray:70;animation:draw .3s ease-out both}
+.cell .cross path+path{animation-delay:.15s}
+@keyframes draw{from{stroke-dashoffset:70}}
+.cell.wrong{animation:cellShake .45s ease}
+@keyframes cellShake{20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+.cell.nope .cat,.cell.nope .cross{animation:nope .35s ease}
+@keyframes nope{30%{transform:rotate(-10deg)}70%{transform:rotate(8deg)}}
+.cell::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;opacity:0}
+.cell.rip::after{background:radial-gradient(circle,rgba(255,255,255,.75),rgba(255,255,255,0) 70%);animation:rip .55s ease both;animation-delay:var(--rd)}
+@keyframes rip{40%{opacity:1}100%{opacity:0}}
+.cell.hl::after{opacity:1;box-shadow:inset 0 0 0 3px var(--gold);animation:glow 1.2s ease-in-out infinite}
+.cell.hl-out::after{opacity:1;box-shadow:inset 0 0 0 3px #e8436f;background:repeating-linear-gradient(45deg,rgba(232,67,111,.32) 0 5px,transparent 5px 11px);animation:glow 1.2s ease-in-out infinite}
+.cell.hl-cell::after{opacity:1;box-shadow:inset 0 0 0 4px var(--gold),inset 0 0 18px rgba(255,200,61,.9);animation:glow .9s ease-in-out infinite}
+.cell.hl-chain::after{opacity:1;border:3px dashed #fff;border-radius:50%;inset:14%}
+@keyframes glow{50%{opacity:.45}}
+.board.won .cell .cat,.board.won .cell .cat.pop{animation:hop .55s ease var(--wd,0ms) 2,nap 1.8s ease-in-out calc(var(--wd,0ms) + 1.2s) infinite alternate}
+@keyframes hop{50%{transform:translateY(-22%) scale(1.08)}}
 @keyframes nap{to{transform:translateY(3%) scale(1.04)}}
-@media (prefers-reduced-motion:reduce){.cell .cat,.board.won .cell .cat,.cell.flash{animation:none}}
-.f0{--fab:#ff7a6b;background-image:radial-gradient(circle,rgba(255,255,255,.35) 2px,transparent 2.6px);background-size:12px 12px}
-.f1{--fab:#ffc94a;background-image:linear-gradient(90deg,rgba(255,255,255,.28) 50%,transparent 0),linear-gradient(rgba(255,255,255,.28) 50%,transparent 0);background-size:14px 14px}
-.f2{--fab:#3fb8af;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.22) 0 3px,transparent 3px 9px)}
-.f3{--fab:#ff9ec7;background-image:radial-gradient(circle,rgba(255,255,255,.45) 1.6px,transparent 2.2px);background-size:9px 9px}
-.f4{--fab:#7cc4ff;background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.3) 0 2px,transparent 2px 8px)}
-.f5{--fab:#9be3b0;background-image:radial-gradient(circle at 30% 30%,rgba(43,29,64,.16) 2px,transparent 2.6px);background-size:13px 13px}
-.f6{--fab:#b9a2ff;background-image:repeating-linear-gradient(-45deg,rgba(255,255,255,.25) 0 2px,transparent 2px 7px)}
-.f7{--fab:#ffb37a;background-image:linear-gradient(90deg,rgba(43,29,64,.1) 50%,transparent 0);background-size:10px 10px}
-.f8{--fab:#cfe36b;background-image:radial-gradient(circle,rgba(255,255,255,.4) 2.4px,transparent 3px);background-size:16px 16px}
-.f9{--fab:#6f8fd8;background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.22) 0 3px,transparent 3px 10px)}
-.f9 .paw,.f2 .paw{fill:#140d1f}
-.loading{position:absolute;inset:0;pointer-events:none;display:grid;place-items:center;font:600 18px Fredoka,sans-serif;color:var(--soft);text-align:center}
+.f0{--fab:#f26b5b;background-image:radial-gradient(circle,rgba(255,255,255,.35) 2px,transparent 2.6px);background-size:12px 12px}
+.f1{--fab:#fcd34d;background-image:linear-gradient(90deg,rgba(255,255,255,.3) 50%,transparent 0),linear-gradient(rgba(255,255,255,.3) 50%,transparent 0);background-size:14px 14px}
+.f2{--fab:#2bb3a3;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.22) 0 3px,transparent 3px 9px)}
+.f3{--fab:#f28dbf;background-image:radial-gradient(circle,rgba(255,255,255,.45) 1.6px,transparent 2.2px);background-size:9px 9px}
+.f4{--fab:#6cc9f0;background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.3) 0 2px,transparent 2px 8px)}
+.f5{--fab:#ff9f43;background-image:radial-gradient(circle at 30% 30%,rgba(31,36,64,.14) 2px,transparent 2.6px);background-size:13px 13px}
+.f6{--fab:#a07be6;background-image:repeating-linear-gradient(-45deg,rgba(255,255,255,.25) 0 2px,transparent 2px 7px)}
+.f7{--fab:#a9785a;background-image:linear-gradient(90deg,rgba(255,255,255,.12) 50%,transparent 0);background-size:10px 10px}
+.f8{--fab:#a3d65c;background-image:radial-gradient(circle,rgba(255,255,255,.4) 2.4px,transparent 3px);background-size:16px 16px}
+.f9{--fab:#4f6ad8;background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.22) 0 3px,transparent 3px 10px)}
+.f7 .paw,.f9 .paw,.f2 .paw,.f6 .paw{fill:#0b0e1c}
+.loading{position:absolute;inset:0;pointer-events:none;display:grid;place-items:center;align-content:center;gap:10px;font:600 18px Fredoka,sans-serif;color:var(--soft);text-align:center}
+.loading svg{width:64px;height:64px;animation:spin 1.1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 .status{min-height:44px;display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;line-height:1.3}
 .status .count{font:600 15px/1 Fredoka,sans-serif;background:var(--panel);border:2px solid var(--line);border-radius:999px;padding:7px 11px;white-space:nowrap}
+.status .count.bump{animation:bump .4s var(--spring)}
+@keyframes bump{40%{transform:scale(1.25)}}
+.status .msg{animation:msgIn .3s ease both}
 .status .msg.warn{color:var(--accent)}
+@keyframes msgIn{from{opacity:0;transform:translateY(5px)}}
 .tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.tools button,.btn{min-height:46px;border:2px solid var(--ink);border-radius:12px;background:var(--panel);font-weight:800;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 8px}
-.tools button:active,.btn:active,.levels button:active{transform:translateY(1px)}
+.tools button,.btn{min-height:46px;border:2px solid var(--ink);border-radius:12px;background:var(--panel);font-weight:800;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;transition:transform .12s,opacity .2s}
+.tools button:active,.btn:active,.levels button:active{transform:scale(.95)}
 .tools button:disabled{opacity:.4;cursor:default}
 .btn.main{background:var(--ink);color:var(--bg)}
 button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .toggle{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;min-height:44px;cursor:pointer}
-.toggle input{appearance:none;width:44px;height:26px;border-radius:999px;background:var(--line);position:relative;margin:0;cursor:pointer;flex:none}
-.toggle input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--panel);transition:left .15s}
+.toggle input{appearance:none;width:44px;height:26px;border-radius:999px;background:var(--line);position:relative;margin:0;cursor:pointer;flex:none;transition:background .2s}
+.toggle input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--panel);transition:left .2s var(--spring)}
 .toggle input:checked{background:var(--accent)}
 .toggle input:checked::after{left:21px}
 .link{background:none;border:0;font-weight:800;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;padding:0 4px}
-.sheet{position:fixed;inset:0;background:rgba(20,13,31,.55);display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:10}
+.hintcard{display:grid;gap:10px;background:var(--panel);border:3px solid var(--gold);border-radius:16px;padding:12px 14px;animation:rise .35s var(--spring) both}
+.hintcard[hidden]{display:none}
+.hintcard p{margin:0;font-size:15px;line-height:1.4;font-weight:700}
+.hintcard .acts{display:flex;gap:8px}
+.hintcard .btn{flex:1;min-height:44px}
+.bot.hinting>:not(.hintcard){display:none}
+.sheet{position:fixed;inset:0;background:rgba(11,14,28,.55);display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:10;animation:fadeIn .25s ease both}
 .sheet[hidden],.loading[hidden]{display:none}
-.card{background:var(--panel);border:3px solid var(--ink);border-radius:20px;padding:22px;max-width:460px;width:100%;max-height:100%;overflow:auto;-webkit-user-select:text;user-select:text}
+.card{background:var(--panel);border:3px solid var(--ink);border-radius:20px;padding:22px;max-width:460px;width:100%;max-height:100%;overflow:auto;-webkit-user-select:text;user-select:text;animation:rise .45s var(--spring) both}
+@keyframes rise{from{opacity:0;transform:translateY(40px) scale(.95)}}
 .card h2{font:700 28px/1.1 Fredoka,sans-serif;margin:0 0 10px;letter-spacing:-.01em}
 .card ol{padding-left:22px;margin:8px 0 12px}
 .card li{margin:5px 0}
@@ -95,29 +139,42 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .card .lv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:15px;margin:10px 0 16px}
 .card .lv b{font-family:Fredoka,sans-serif;font-weight:600;white-space:nowrap}
 .card .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
-.card .acts .btn{flex:1 1 140px}
+.card .acts .btn{flex:1 1 120px}
 .wincats{display:flex;gap:4px;margin:2px 0 8px}
-.wincats svg{width:44px;height:44px}
+.wincats svg{width:44px;height:44px;animation:hop .55s ease infinite alternate}
+.wincats svg:nth-child(2){animation-delay:.1s}.wincats svg:nth-child(3){animation-delay:.2s}.wincats svg:nth-child(4){animation-delay:.3s}.wincats svg:nth-child(5){animation-delay:.4s}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:20;overflow:hidden}
+.confetti svg{position:absolute;top:-40px;width:26px;height:26px;animation:fall var(--fd) cubic-bezier(.3,.2,.6,1) var(--fdl) both}
+@keyframes fall{to{transform:translate(var(--fx),110vh) rotate(var(--fr))}}
 @media (orientation:landscape) and (min-width:600px){
 .app{max-width:1100px;grid-template-columns:minmax(0,1fr) minmax(230px,280px);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"board top" "board bot";column-gap:22px;align-content:center}
-.top,.bot{align-content:start}
+.top{align-content:start}
 .bot{overflow:auto}
 .levels{grid-template-columns:repeat(2,minmax(0,1fr))}
 .levels button:last-child{grid-column:span 2}
 .levels button{min-height:44px}
 .tools{grid-template-columns:repeat(2,minmax(0,1fr))}
 h1{font-size:32px}
+.stats{flex:1 0 100%;justify-content:space-between}
 }
 @media (orientation:landscape) and (min-width:600px) and (max-height:499px){
 .tools{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .tools button{font-size:14px;padding:0 4px}
 .status{min-height:36px}
+.head{flex-wrap:nowrap}
+.stats{flex:none}
+h1{font-size:26px}
+h1 svg{width:30px;height:30px}
+.hearts svg{width:20px;height:20px}
+.top:has(+ .stage + .bot.hinting) .levels{display:none}
+.hintcard p{font-size:14px}
 }
 /* Tall landscape screens (Duo open, iPad): even side margins, panel starts below the status-bar corner */
 @media (orientation:landscape) and (min-width:600px) and (min-height:500px){
 .app{padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-left,0px));padding-top:max(16px,env(safe-area-inset-top,0px))}
 .top{padding-top:max(0px,calc(env(safe-area-inset-right,0px) * 1.31 - 16px))}
 }
+@media (prefers-reduced-motion:reduce){*,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
@@ -125,20 +182,21 @@ h1{font-size:32px}
 <defs>
 <symbol id="cat" viewBox="0 0 100 100">
 <clipPath id="headclip"><ellipse cx="50" cy="58" rx="38" ry="31"/></clipPath>
-<path d="M16 46 L22 9 L47 30 Z" style="fill:var(--fur)" stroke="#2b1d40" stroke-width="4" stroke-linejoin="round"/>
-<path d="M84 46 L78 9 L53 30 Z" style="fill:var(--fur)" stroke="#2b1d40" stroke-width="4" stroke-linejoin="round"/>
+<path d="M16 46 L22 9 L47 30 Z" style="fill:var(--fur)" stroke="#1f2440" stroke-width="4" stroke-linejoin="round"/>
+<path d="M84 46 L78 9 L53 30 Z" style="fill:var(--fur)" stroke="#1f2440" stroke-width="4" stroke-linejoin="round"/>
 <path d="M23 36 L26 19 L37 29 Z M77 36 L74 19 L63 29 Z" style="fill:var(--earin)"/>
 <ellipse cx="50" cy="58" rx="38" ry="31" style="fill:var(--fur)"/>
 <g clip-path="url(#headclip)"><path d="M58 22 C80 24 92 44 90 66 C78 60 66 50 58 22 Z" style="fill:var(--patch)"/><path d="M12 70 C22 64 30 70 32 92 L8 92 Z" style="fill:var(--patch2,transparent)"/></g>
-<ellipse cx="50" cy="58" rx="38" ry="31" fill="none" stroke="#2b1d40" stroke-width="4"/>
-<g style="opacity:var(--eo,1)"><ellipse cx="36" cy="55" rx="5.5" ry="7" fill="#2b1d40"/><ellipse cx="64" cy="55" rx="5.5" ry="7" fill="#2b1d40"/><circle cx="38" cy="52" r="2" fill="#fff"/><circle cx="66" cy="52" r="2" fill="#fff"/></g>
-<g style="opacity:var(--ec,0)" fill="none" stroke="#2b1d40" stroke-width="3.5" stroke-linecap="round"><path d="M29 56 Q36 62 43 56"/><path d="M57 56 Q64 62 71 56"/></g>
+<ellipse cx="50" cy="58" rx="38" ry="31" fill="none" stroke="#1f2440" stroke-width="4"/>
+<g style="opacity:var(--eo,1)"><ellipse cx="36" cy="55" rx="5.5" ry="7" fill="#1f2440"/><ellipse cx="64" cy="55" rx="5.5" ry="7" fill="#1f2440"/><circle cx="38" cy="52" r="2" fill="#fff"/><circle cx="66" cy="52" r="2" fill="#fff"/></g>
+<g style="opacity:var(--ec,0)" fill="none" stroke="#1f2440" stroke-width="3.5" stroke-linecap="round"><path d="M29 56 Q36 62 43 56"/><path d="M57 56 Q64 62 71 56"/></g>
 <circle cx="27" cy="67" r="5" fill="#ff8fb1" opacity=".55"/><circle cx="73" cy="67" r="5" fill="#ff8fb1" opacity=".55"/>
-<path d="M45 64 L55 64 L50 70 Z" fill="#f2668f" stroke="#2b1d40" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M50 70 Q46 77 40 74 M50 70 Q54 77 60 74" fill="none" stroke="#2b1d40" stroke-width="2.5" stroke-linecap="round"/>
-<path d="M22 64 L4 61 M22 70 L5 73 M78 64 L96 61 M78 70 L95 73" stroke="#2b1d40" stroke-width="2" stroke-linecap="round"/>
+<path d="M45 64 L55 64 L50 70 Z" fill="#f2668f" stroke="#1f2440" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M50 70 Q46 77 40 74 M50 70 Q54 77 60 74" fill="none" stroke="#1f2440" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M22 64 L4 61 M22 70 L5 73 M78 64 L96 61 M78 70 L95 73" stroke="#1f2440" stroke-width="2" stroke-linecap="round"/>
 </symbol>
 <symbol id="paw" viewBox="0 0 100 100"><ellipse cx="50" cy="66" rx="20" ry="17"/><circle cx="25" cy="42" r="9"/><circle cx="40" cy="27" r="9"/><circle cx="60" cy="27" r="9"/><circle cx="75" cy="42" r="9"/></symbol>
+<symbol id="heart" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 3 4.5 6.8 4.5c2.2 0 3.6 1.2 4.4 2.5.8-1.3 2.2-2.5 4.4-2.5 3.8 0 5.8 4.1 4.4 7.3C19.5 16.4 12 21 12 21z"/></symbol>
 </defs>
 </svg>
 
@@ -146,16 +204,16 @@ h1{font-size:32px}
   <div class="top">
     <div class="head">
       <h1><svg viewBox="0 0 100 100" style="--fur:#f08a3c;--patch:#ffd2a8;--earin:#ffc2b0" aria-hidden="true"><use href="#cat"/></svg>Catdoku</h1>
-      <div class="clock" aria-live="off"><small id="hintCount"></small><span id="time">0:00</span></div>
+      <div class="stats"><div class="hearts" id="hearts" aria-label="Lives"></div><span class="clock" id="time">0:00</span></div>
     </div>
     <div class="levels" id="levels" role="group" aria-label="Difficulty"></div>
   </div>
   <div class="stage" id="stage">
     <div class="board" id="board" role="grid" aria-label="Catdoku board"></div>
-    <div class="loading" id="loading" hidden>Stitching a new quilt…</div>
+    <div class="loading" id="loading" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="22" fill="#e8436f"/><path d="M14 22c10 4 26 4 36 0M11 34c12 5 30 5 42 0M16 46c10 3 22 3 32 0M26 11c-6 12-6 30 0 42M40 11c4 12 4 30 0 42" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2.5"/><path d="M52 40c6 6 8 12 4 18" fill="none" stroke="#e8436f" stroke-width="3" stroke-linecap="round"/></svg>Stitching a new quilt…</div>
   </div>
-  <div class="bot">
-    <div class="status"><span class="count" id="count">0 / 5</span><span class="msg" id="msg">Tap a square once for a paw print, twice for a cat.</span></div>
+  <div class="bot" id="bot">
+    <div class="status"><span class="count" id="count">0 / 5</span><span class="msg" id="msg"></span></div>
     <div class="tools">
       <button id="undo" type="button">Undo</button>
       <button id="hint" type="button">Hint</button>
@@ -165,6 +223,10 @@ h1{font-size:32px}
     <div class="row">
       <label class="toggle" for="auto"><input type="checkbox" id="auto">Auto paws</label>
       <button class="link" id="rulesBtn" type="button">How to play</button>
+    </div>
+    <div class="hintcard" id="hintCard" hidden role="status">
+      <p id="hintText"></p>
+      <div class="acts"><button class="btn" id="hintClose" type="button">Got it</button><button class="btn main" id="hintApply" type="button">Do it for me</button></div>
     </div>
   </div>
 </div>
@@ -179,8 +241,9 @@ h1{font-size:32px}
       <li>Every coloured patch has exactly one cat.</li>
       <li>Cats hate being crowded: no two cats can touch, not even corner to corner.</li>
     </ol>
-    <p>Tap a square once to leave a paw print (your note that no cat goes there), twice for a cat, and a third time to clear it. Drag across squares to paw lots at once. Turn on Auto paws to paw every square a cat already rules out.</p>
-    <p>Every board has exactly one answer, and you can always get there with logic. No guessing needed.</p>
+    <p><b>Tap</b> a square to leave a paw print, your note that no cat goes there. Tap it again to pick it back up. Drag across squares to paw lots at once.</p>
+    <p><b>Double-tap fast</b> to place a cat. If you're right, the cat moves in for good. If you're wrong, the square gets a red ✕ and you lose a heart. You have 3 hearts per board.</p>
+    <p>Stuck? Hint shows you the next step and explains why it works. Every board has exactly one answer, and logic always gets you there.</p>
     <div class="lv">
       <b>Beginner</b><span>5×5, simple steps</span>
       <b>Easy</b><span>6×6, simple steps</span>
@@ -197,7 +260,15 @@ h1{font-size:32px}
     <div class="wincats" id="winCats" style="--eo:0;--ec:1"></div>
     <h2 id="winTitle">All cats napping!</h2>
     <p id="winText"></p>
-    <div class="acts"><button class="btn" id="winLook" type="button">Look at it</button><button class="btn main" id="winNext" type="button">Next board</button></div>
+    <div class="acts"><button class="btn" id="winLook" type="button">Look at it</button><button class="btn" id="winUp" type="button">Next level</button><button class="btn main" id="winNext" type="button">Next board</button></div>
+  </div>
+</div>
+
+<div class="sheet" id="lost" hidden role="dialog" aria-modal="true" aria-labelledby="lostTitle">
+  <div class="card">
+    <h2 id="lostTitle">Out of hearts</h2>
+    <p>That was your third wrong cat, so this board is over. You can try the same quilt again from the start, or get a fresh one.</p>
+    <div class="acts"><button class="btn" id="lostRetry" type="button">Retry this board</button><button class="btn main" id="lostNew" type="button">New board</button></div>
   </div>
 </div>
 
@@ -206,6 +277,8 @@ h1{font-size:32px}
 {
 const E = window.CatdokuEngine;
 const LEVELS = E.LEVELS;
+const LIVES = 3;
+const DOUBLE_TAP_MS = 320;
 const COATS = [
   { fur: '#f08a3c', patch: '#ffd2a8', earin: '#ffc2b0' },
   { fur: '#3a3245', patch: '#56496b', earin: '#a56a8a' },
@@ -218,35 +291,92 @@ const COATS = [
   { fur: '#5b5f73', patch: '#3a3245', earin: '#c58aa5' },
   { fur: '#e9a45c', patch: '#fbf7f2', earin: '#ffc2b0', patch2: '#fbf7f2' }
 ];
-const FABRIC_NAMES = ['tomato', 'mustard', 'teal', 'pink', 'sky blue', 'mint', 'lavender', 'peach', 'lime', 'denim'];
-const KEY = 'catdoku.v1';
+const FAB = ['#f26b5b', '#fcd34d', '#2bb3a3', '#f28dbf', '#6cc9f0', '#ff9f43', '#a07be6', '#a9785a', '#a3d65c', '#4f6ad8'];
+const FABRIC_NAMES = ['coral', 'yellow', 'teal', 'pink', 'sky blue', 'orange', 'purple', 'brown', 'lime', 'blue'];
+// Fabric pairs that look alike; kept apart on neighbouring patches.
+const SIMILAR = new Set(['0-3', '0-5', '1-5', '1-8', '2-4', '2-8', '4-9', '6-9', '3-6', '5-7', '0-7']);
+const KEY = 'catdoku.v2';
 const $ = id => document.getElementById(id);
 const boardEl = $('board'), stage = $('stage');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let store = { level: 'beginner', games: {}, best: {}, wins: {}, auto: false, seenRules: false };
-let undoStack = [], drag = null, ticker = null, prefetch = {}, lastTick = 0;
+let undoStack = [], drag = null, lastTap = null, prefetch = {}, lastTick = 0, fabCache = {}, curHint = null;
 
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
 const game = () => store.games[store.level];
 const fmt = ms => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const coatStyle = k => { const c = COATS[k % COATS.length]; return `--fur:${c.fur};--patch:${c.patch};--earin:${c.earin};--patch2:${c.patch2 || 'transparent'}`; };
 const catSvg = (k, cls) => `<svg class="cat ${cls || ''}" viewBox="0 0 100 100" style="${coatStyle(k)}" aria-hidden="true"><use href="#cat"/></svg>`;
-const pawSvg = auto => `<svg class="paw${auto ? ' auto' : ''}" viewBox="0 0 100 100" aria-hidden="true"><use href="#paw"/></svg>`;
+const pawSvg = (cls) => `<svg class="paw ${cls || ''}" viewBox="0 0 100 100" aria-hidden="true"><use href="#paw"/></svg>`;
+const crossSvg = () => `<svg class="cross" viewBox="0 0 100 100" aria-hidden="true"><path d="M27 27 L73 73"/><path d="M73 27 L27 73"/></svg>`;
+const plural = (k, one, many) => k === 1 ? one : many;
+const listJoin = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const word = k => WORDS[k] || String(k);
 
-function fabricOrder(p) {
-  // A fixed shuffle per board so colours change between boards.
-  const idx = [...Array(10).keys()];
+// Give each patch a fabric, keeping look-alike colours off neighbouring patches.
+function fabrics(p) {
+  if (fabCache[p.seed]) return fabCache[p.seed];
+  const n = p.n, adj = [...Array(n)].map(() => new Set());
+  for (let i = 0; i < n * n; i++) {
+    const r = Math.floor(i / n), c = i % n;
+    if (c < n - 1 && p.regions[i + 1] !== p.regions[i]) { adj[p.regions[i]].add(p.regions[i + 1]); adj[p.regions[i + 1]].add(p.regions[i]); }
+    if (r < n - 1 && p.regions[i + n] !== p.regions[i]) { adj[p.regions[i]].add(p.regions[i + n]); adj[p.regions[i + n]].add(p.regions[i]); }
+  }
   let s = p.seed % 2147483647 || 7;
-  for (let i = idx.length - 1; i > 0; i--) { s = s * 16807 % 2147483647; const j = s % (i + 1); [idx[i], idx[j]] = [idx[j], idx[i]]; }
-  return idx;
+  const order = [...Array(10).keys()];
+  for (let i = 9; i > 0; i--) { s = s * 16807 % 2147483647; const j = s % (i + 1); [order[i], order[j]] = [order[j], order[i]]; }
+  const out = new Array(n).fill(-1), used = new Set();
+  const regs = [...Array(n).keys()].sort((a, b) => adj[b].size - adj[a].size);
+  for (const g of regs) {
+    let best = -1, bestScore = 1e9;
+    for (const f of order) {
+      if (used.has(f)) continue;
+      let score = 0;
+      for (const h of adj[g]) if (out[h] >= 0 && SIMILAR.has(Math.min(f, out[h]) + '-' + Math.max(f, out[h]))) score++;
+      if (score < bestScore) { bestScore = score; best = f; }
+    }
+    out[g] = best; used.add(best);
+  }
+  return (fabCache[p.seed] = out);
+}
+const patchName = (p, g) => `the ${FABRIC_NAMES[fabrics(p)[g]]} patch`;
+const lineName = (axis, l) => (axis === 0 ? 'row ' : 'column ') + (l + 1);
+const linesName = (axis, ls) => (axis === 0 ? 'rows ' : 'columns ') + listJoin(ls.map(l => String(l + 1)));
+const unitName = (p, u) => u.kind === 'region' ? patchName(p, u.idx) : u.kind === 'row' ? 'row ' + (u.idx + 1) : 'column ' + (u.idx + 1);
+const cellName = (n, i) => `row ${Math.floor(i / n) + 1}, column ${i % n + 1}`;
+
+// Board building runs in a worker when the browser allows it.
+let worker = null, jobs = {}, jobId = 0;
+try {
+  worker = new Worker('engine.js');
+  worker.onmessage = e => { const j = jobs[e.data.id]; delete jobs[e.data.id]; if (j) j(e.data.puzzle); };
+  worker.onerror = () => { worker = null; const js = jobs; jobs = {}; for (const k in js) js[k](null); };
+} catch (e) { worker = null; }
+const slim = p => p && ({ n: p.n, seed: p.seed, regions: p.regions, solution: p.solution });
+function requestPuzzle(level) {
+  if (!worker) return new Promise(res => setTimeout(() => res(slim(E.generate(level))), 30));
+  return new Promise(res => {
+    const id = ++jobId;
+    jobs[id] = p => res(p ? slim(p) : slim(E.generate(level)));
+    worker.postMessage({ id, level });
+  });
 }
 
 function renderLevels() {
   $('levels').innerHTML = LEVELS.map(l => `<button type="button" data-l="${l.id}" aria-pressed="${l.id === store.level}" class="${store.wins[l.id] ? 'solved' : ''}">${l.name}<span>${l.size}×${l.size}</span></button>`).join('');
 }
 
+function renderHearts(breakIdx) {
+  const g = game(), lives = g ? g.lives : LIVES;
+  $('hearts').innerHTML = [...Array(LIVES)].map((_, k) => `<svg viewBox="0 0 24 24" class="${k >= lives ? 'gone' : ''} ${k === breakIdx ? 'break' : ''}" aria-hidden="true"><use href="#heart"/></svg>`).join('');
+  $('hearts').setAttribute('aria-label', `${lives} of ${LIVES} hearts left`);
+}
+
 function buildBoard() {
-  const g = game(), p = g.p, n = p.n, fab = fabricOrder(p);
+  const g = game(), p = g.p, n = p.n, fab = fabrics(p);
   boardEl.style.gridTemplateColumns = boardEl.style.gridTemplateRows = `repeat(${n},minmax(0,1fr))`;
   let html = '';
   for (let i = 0; i < n * n; i++) {
@@ -257,9 +387,10 @@ function buildBoard() {
     sh.push(r < n - 1 && diff(i + n) ? 'inset 0 -2px 0 var(--seam)' : (r < n - 1 ? 'inset 0 -1px 0 var(--thin)' : ''));
     if (c > 0 && diff(i - 1)) sh.push('inset 2px 0 0 var(--seam)');
     if (r > 0 && diff(i - n)) sh.push('inset 0 2px 0 var(--seam)');
-    html += `<button type="button" class="cell f${fab[reg]}" data-i="${i}" role="gridcell" style="box-shadow:${sh.filter(Boolean).join(',') || 'none'}" aria-label="Row ${r + 1}, column ${c + 1}, ${FABRIC_NAMES[fab[reg]]} patch"></button>`;
+    html += `<button type="button" class="cell f${fab[reg]} enter" data-i="${i}" data-s="" role="gridcell" style="--d:${(r + c) * 28}ms;box-shadow:${sh.filter(Boolean).join(',') || 'none'}" aria-label="${cellName(n, i)}, ${FABRIC_NAMES[fab[reg]]} patch"></button>`;
   }
   boardEl.innerHTML = html;
+  setTimeout(() => [...boardEl.children].forEach(el => el.classList.remove('enter')), (2 * n) * 28 + 600);
   sizeBoard();
 }
 
@@ -267,159 +398,293 @@ function sizeBoard() {
   const g = game(); if (!g) return;
   const w = stage.clientWidth, h = stage.clientHeight;
   const n = g.p.n, s = Math.max(120, Math.floor(Math.min(w, h, 760) - 12));
-  const cell = Math.floor(s / n);
-  boardEl.style.width = boardEl.style.height = (cell * n + 12) + 'px';
+  boardEl.style.width = boardEl.style.height = (Math.floor(s / n) * n + 12) + 'px';
 }
 
-function analyse() {
-  const g = game(), p = g.p, n = p.n, cells = g.c;
-  const cats = []; cells.forEach((v, i) => { if (v === 2) cats.push(i); });
-  const bad = new Set(); let why = '';
-  for (let a = 0; a < cats.length; a++) for (let b = a + 1; b < cats.length; b++) {
-    const i = cats[a], j = cats[b];
-    const ri = Math.floor(i / n), ci = i % n, rj = Math.floor(j / n), cj = j % n;
-    let w = '';
-    if (ri === rj) w = 'Two cats share a row.';
-    else if (ci === cj) w = 'Two cats share a column.';
-    else if (p.regions[i] === p.regions[j]) w = 'Two cats share a patch.';
-    else if (Math.abs(ri - rj) < 2 && Math.abs(ci - cj) < 2) w = 'Two cats are touching.';
-    if (w) { bad.add(i); bad.add(j); why = why || w; }
-  }
-  const ruled = new Set();
-  for (const i of cats) {
+function ruledOut() {
+  const g = game(), p = g.p, n = p.n, set = new Set();
+  g.c.forEach((v, i) => {
+    if (v !== 2) return;
     const r = Math.floor(i / n), c = i % n;
     for (let j = 0; j < n * n; j++) {
       const rj = Math.floor(j / n), cj = j % n;
-      if (j !== i && (rj === r || cj === c || p.regions[j] === p.regions[i] || (Math.abs(rj - r) < 2 && Math.abs(cj - c) < 2))) ruled.add(j);
+      if (j !== i && (rj === r || cj === c || p.regions[j] === p.regions[i] || (Math.abs(rj - r) < 2 && Math.abs(cj - c) < 2))) set.add(j);
     }
-  }
-  return { cats, bad, why, ruled };
+  });
+  return set;
 }
 
-function render(flash) {
+function setMsg(text, warn) {
+  const m = $('msg');
+  if (m.textContent === text) return;
+  m.textContent = text; m.className = 'msg' + (warn ? ' warn' : '');
+  m.style.animation = 'none'; void m.offsetWidth; m.style.animation = '';
+}
+
+// Draw state into the cells. Changed cells animate; `stagger` spaces out paw stamps.
+function render(opts) {
   const g = game(); if (!g) return;
-  const p = g.p, n = p.n, a = analyse(), fab = fabricOrder(p);
+  opts = opts || {};
+  const p = g.p, n = p.n, ruled = ruledOut(), fab = fabrics(p);
   boardEl.classList.toggle('won', !!g.done);
   boardEl.style.setProperty('--eo', g.done ? 0 : 1);
   boardEl.style.setProperty('--ec', g.done ? 1 : 0);
+  let k = 0;
   [...boardEl.children].forEach((el, i) => {
     const v = g.c[i];
-    const want = v === 2 ? 'cat' : v === 1 ? 'paw' : (store.auto && a.ruled.has(i) ? 'auto' : '');
-    if (el.dataset.s !== want) {
+    const want = v === 2 ? 'cat' : v === 3 ? 'x' : v === 1 ? 'paw' : (store.auto && ruled.has(i) ? 'auto' : '');
+    const was = el.dataset.s;
+    if (was !== want) {
       el.dataset.s = want;
-      el.innerHTML = want === 'cat' ? catSvg(fab[p.regions[i]]) : want === 'paw' ? pawSvg(false) : want === 'auto' ? pawSvg(true) : '';
+      const anim = !opts.still;
+      const sd = opts.stagger && anim ? `style="--sd:${(k++) * 45}ms"` : '';
+      let html = want === 'cat' ? catSvg(fab[p.regions[i]], anim ? 'pop' : '')
+        : want === 'x' ? crossSvg()
+        : want === 'paw' ? pawSvg(anim ? 'stamp' : '').replace('<svg ', `<svg ${sd} `)
+        : want === 'auto' ? pawSvg('auto' + (anim ? ' stamp' : '')).replace('<svg ', `<svg ${sd} `) : '';
+      if (anim && (was === 'paw' || was === 'auto') && !want) html += pawSvg((was === 'auto' ? 'auto ' : '') + 'leave');
+      el.innerHTML = html;
+      const leaving = el.querySelector('.leave');
+      if (leaving) setTimeout(() => leaving.remove(), 260);
     }
-    el.classList.toggle('bad', a.bad.has(i));
-    el.classList.toggle('flash', flash === i);
-    el.setAttribute('aria-label', el.getAttribute('aria-label').replace(/(, (cat|paw print))?$/, v === 2 ? ', cat' : v === 1 ? ', paw print' : ''));
+    if (g.done) el.style.setProperty('--wd', ((i % n) * 70 + Math.floor(i / n) * 20) + 'ms');
+    el.setAttribute('aria-label', el.getAttribute('aria-label').replace(/(, (cat|paw print|wrong guess))?$/, v === 2 ? ', cat' : v === 1 ? ', paw print' : v === 3 ? ', wrong guess' : ''));
   });
-  $('count').textContent = `${a.cats.length} / ${n} cats`;
-  const msg = $('msg');
-  if (g.done) { msg.textContent = 'Solved! Every cat has its own spot.'; msg.className = 'msg'; }
-  else if (a.why) { msg.textContent = a.why; msg.className = 'msg warn'; }
-  else if (g.note) { msg.textContent = g.note; msg.className = 'msg'; }
-  else { msg.textContent = a.cats.length ? 'No clashes so far.' : 'Tap a square once for a paw print, twice for a cat.'; msg.className = 'msg'; }
-  $('undo').disabled = !undoStack.length || g.done;
-  $('hint').disabled = $('clear').disabled = !!g.done;
-  $('hintCount').textContent = g.h ? `${g.h} hint${g.h > 1 ? 's' : ''}` : '';
+  const cats = g.c.filter(v => v === 2).length;
+  const cnt = $('count'), txt = `${cats} / ${n} cats`;
+  if (cnt.textContent !== txt) { cnt.textContent = txt; cnt.classList.remove('bump'); void cnt.offsetWidth; if (!opts.still) cnt.classList.add('bump'); }
+  if (g.done) setMsg('Solved! Every cat has its own spot.');
+  else if (g.lives <= 0) setMsg('Out of hearts.', true);
+  else if (g.note) setMsg(g.note, g.warn);
+  else setMsg(cats ? 'Keep going. Double-tap fast for a cat.' : 'Tap for a paw print. Double-tap fast for a cat.');
+  const over = g.done || g.lives <= 0;
+  $('undo').disabled = !undoStack.length || over;
+  $('hint').disabled = $('clear').disabled = over;
   $('time').textContent = fmt(g.t);
-  return a;
+}
+
+function ripple(from) {
+  if (reduceMotion) return;
+  const g = game(), n = g.p.n, r0 = Math.floor(from / n), c0 = from % n;
+  const ruled = ruledOut();
+  [...boardEl.children].forEach((el, i) => {
+    if (i === from || !ruled.has(i)) return;
+    const d = Math.max(Math.abs(Math.floor(i / n) - r0), Math.abs(i % n - c0));
+    el.style.setProperty('--rd', d * 55 + 'ms');
+    el.classList.remove('rip'); void el.offsetWidth; el.classList.add('rip');
+    setTimeout(() => el.classList.remove('rip'), d * 55 + 600);
+  });
+}
+
+function confetti() {
+  if (reduceMotion) return;
+  const box = document.createElement('div'); box.className = 'confetti';
+  let html = '';
+  for (let k = 0; k < 40; k++) {
+    const left = Math.random() * 100, fx = (Math.random() * 120 - 60) + 'px', fr = (Math.random() * 720 - 360) + 'deg';
+    const fd = (1.6 + Math.random() * 1.4) + 's', fdl = (Math.random() * .6) + 's';
+    html += `<svg viewBox="0 0 100 100" style="left:${left}%;fill:${FAB[k % 10]};--fx:${fx};--fr:${fr};--fd:${fd};--fdl:${fdl}"><use href="${k % 3 ? '#paw' : '#heart'}"/></svg>`;
+  }
+  box.innerHTML = html;
+  document.body.appendChild(box);
+  setTimeout(() => box.remove(), 3800);
 }
 
 function checkWin() {
-  const g = game(), a = analyse();
-  if (g.done || a.cats.length !== g.p.n || a.bad.size) return;
+  const g = game();
+  if (g.done || g.c.filter(v => v === 2).length !== g.p.n) return;
   g.done = true; g.note = '';
+  hideHint();
   const id = store.level, prev = store.best[id];
-  const isBest = !g.h && (!prev || g.t < prev);
+  const mistakes = LIVES - g.lives;
+  const clean = !g.h;
+  const isBest = clean && (!prev || g.t < prev);
   if (isBest) store.best[id] = g.t;
   store.wins[id] = (store.wins[id] || 0) + 1;
   save(); render(); renderLevels();
-  const L = LEVELS.find(l => l.id === id);
-  let txt = `${L.name} solved in ${fmt(g.t)}`;
-  txt += g.h ? ` with ${g.h} hint${g.h > 1 ? 's' : ''}.` : ' with no hints.';
-  if (isBest) txt += prev ? ' That is a new best time!' : ' First clean solve on this level.';
-  else if (store.best[id]) txt += ` Your best clean time is ${fmt(store.best[id])}.`;
-  txt += ` Boards solved on ${L.name}: ${store.wins[id]}.`;
+  const L = LEVELS.find(l => l.id === id), li = LEVELS.indexOf(L);
+  let txt = `${L.name} solved in ${fmt(g.t)} with ${g.h ? g.h + ' ' + plural(g.h, 'hint', 'hints') : 'no hints'} and ${mistakes ? mistakes + ' ' + plural(mistakes, 'wrong guess', 'wrong guesses') : 'no wrong guesses'}.`;
+  if (isBest) txt += prev ? ' New best time!' : ' Your first hint-free solve on this level.';
+  else if (store.best[id]) txt += ` Your best hint-free time is ${fmt(store.best[id])}.`;
   $('winText').textContent = txt;
   $('winCats').innerHTML = [0, 2, 4, 1, 6].map(k => catSvg(k)).join('');
-  setTimeout(() => { $('win').hidden = false; $('winNext').focus(); }, 650);
+  $('winUp').hidden = li >= LEVELS.length - 1;
+  if (li < LEVELS.length - 1) $('winUp').textContent = 'Try ' + LEVELS[li + 1].name;
+  setTimeout(() => { if (game() === g) confetti(); }, 500);
+  setTimeout(() => { if (game() === g && g.done) { $('win').hidden = false; $('winNext').focus(); } }, 1500);
 }
 
-function change(fn) {
-  const g = game(); if (!g || g.done) return;
+function pushUndo(before) { undoStack.push(before); if (undoStack.length > 300) undoStack.shift(); }
+
+// Paw notes only. Cats and red crosses never change once set.
+function changePaws(fn, opts) {
+  const g = game(); if (!g || g.done || g.lives <= 0) return;
   const before = g.c.slice();
   fn(g);
-  if (g.c.some((v, i) => v !== before[i])) { undoStack.push(before); if (undoStack.length > 300) undoStack.shift(); g.note = ''; }
-  save(); render(); checkWin();
+  if (g.c.some((v, i) => v !== before[i])) { pushUndo(before); g.note = ''; hideHint(); }
+  save(); render(opts);
 }
 
-function cycle(i) { change(g => { g.c[i] = (g.c[i] + 1) % 3; }); }
+function togglePaw(i) {
+  changePaws(g => { if (g.c[i] === 0) g.c[i] = 1; else if (g.c[i] === 1) g.c[i] = 0; });
+}
 
-function hint() {
-  const g = game(); if (!g || g.done) return;
-  const p = g.p, n = p.n, sol = new Set(p.solution.map((c, r) => r * n + c));
-  const fab = fabricOrder(p);
-  const before = g.c.slice();
-  let target = -1, note = '';
-  const wrongCat = g.c.findIndex((v, i) => v === 2 && !sol.has(i));
-  const wrongPaw = g.c.findIndex((v, i) => v === 1 && sol.has(i));
-  if (wrongCat >= 0) { g.c[wrongCat] = 1; target = wrongCat; note = 'That cat was in the wrong spot, so it got a paw print instead.'; }
-  else if (wrongPaw >= 0) { g.c[wrongPaw] = 0; target = wrongPaw; note = 'A cat belongs under that paw print, so it was cleared.'; }
-  else {
-    // Reveal the cat in the patch with the fewest open squares left.
-    const a = analyse(); let bestReg = -1, bestOpen = 1e9;
-    for (let reg = 0; reg < n; reg++) {
-      const cells = [...Array(n * n).keys()].filter(i => p.regions[i] === reg);
-      if (cells.some(i => g.c[i] === 2)) continue;
-      const open = cells.filter(i => g.c[i] === 0 && !a.ruled.has(i)).length;
-      if (open < bestOpen) { bestOpen = open; bestReg = reg; }
-    }
-    if (bestReg < 0) return;
-    target = [...sol].find(i => p.regions[i] === bestReg);
-    g.c[target] = 2;
-    note = `Here is the cat for the ${FABRIC_NAMES[fab[bestReg]]} patch.`;
+function nope(i) {
+  const el = boardEl.children[i];
+  el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope');
+}
+
+function tryCat(i) {
+  const g = game(); if (!g || g.done || g.lives <= 0) return;
+  if (g.c[i] >= 2) { nope(i); return; }
+  const p = g.p, n = p.n;
+  hideHint();
+  if (p.solution[Math.floor(i / n)] === i % n) {
+    g.c[i] = 2;
+    g.note = `Nice, that's the cat for ${patchName(p, p.regions[i])}.`; g.warn = false;
+    save(); render(); ripple(i); checkWin();
+  } else {
+    g.c[i] = 3; g.lives--;
+    g.note = g.lives > 0 ? `No cat there. You lost a heart (${g.lives} left).` : 'No cat there, and that was your last heart.'; g.warn = true;
+    save(); render(); renderHearts(g.lives);
+    const el = boardEl.children[i];
+    el.classList.remove('wrong'); void el.offsetWidth; el.classList.add('wrong');
+    boardEl.classList.remove('shake'); void boardEl.offsetWidth; boardEl.classList.add('shake');
+    if (g.lives <= 0) setTimeout(() => { if (game() === g && g.lives <= 0) { $('lost').hidden = false; $('lostRetry').focus(); } }, 900);
   }
-  undoStack.push(before);
-  g.h = (g.h || 0) + 1; g.note = note;
-  save(); render(target); checkWin();
+}
+
+/* Hints: find the simplest logical step and explain it. */
+function hintText(h) {
+  const g = game(), p = g.p, n = p.n;
+  const N = h.out ? h.out.length : 0;
+  const these = N === 1 ? 'this square' : `these ${N} squares`;
+  switch (h.type) {
+    case 'badPaw':
+      return `This paw print sits where a cat belongs. ` + (h.unit ? `Without a cat here, ${unitName(p, h.unit)} would run out of open squares, so the paw has to go.` : `It's the only spot that works with the rest of the board, so the paw has to go.`);
+    case 'single': {
+      const u = unitName(p, h.unit);
+      return `${cap(u)} has only one open square left. Every other square in it is pawed, crossed out, or ruled out by a cat, so its cat has to go right here.`;
+    }
+    case 'attack':
+      return `Your cat at ${cellName(n, h.cell)} rules out ${these}. A cat on ${N === 1 ? 'it' : 'any of them'} would share a row, column or patch with it, or touch it.`;
+    case 'patchInLine':
+      return `Every open square of ${patchName(p, h.region)} is in ${lineName(h.axis, h.line)}, so that patch's cat will use ${lineName(h.axis, h.line)}. A ${h.axis === 0 ? 'row' : 'column'} only gets one cat, so ${these} in it can't have one.`;
+    case 'lineInPatch':
+      return `Every open square in ${lineName(h.axis, h.line)} belongs to ${patchName(p, h.region)}. ${cap(lineName(h.axis, h.line))} needs a cat, so that patch's cat will be in it. That rules out ${these} of the patch outside ${lineName(h.axis, h.line)}.`;
+    case 'block': {
+      const u = unitName(p, h.unit);
+      return `${cap(u)} still needs a cat (its open squares glow gold). A cat on ${N === 1 ? 'the red square' : 'any red square'} would rule out every one of them at once, leaving ${u} with nowhere to go. So ${these} can't have a cat.`;
+    }
+    case 'patchGroup': {
+      const names = listJoin(h.regions.map(g2 => FABRIC_NAMES[fabrics(p)[g2]]));
+      return `The ${names} patches only have open squares in ${linesName(h.axis, h.lines)}. ${cap(word(h.regions.length))} patches need ${word(h.regions.length)} cats, which use up all of those ${h.axis === 0 ? 'rows' : 'columns'}. So ${these} in ${linesName(h.axis, h.lines)} can't have a cat.`;
+    }
+    case 'lineGroup': {
+      const names = listJoin(h.regions.map(g2 => FABRIC_NAMES[fabrics(p)[g2]]));
+      return `${cap(linesName(h.axis, h.lines))} only have open squares inside the ${names} patches. Those ${word(h.lines.length)} ${h.axis === 0 ? 'rows' : 'columns'} need ${word(h.lines.length)} cats, so those patches' cats are all in them. That rules out ${these} of those patches outside ${linesName(h.axis, h.lines)}.`;
+    }
+    case 'chain':
+      return `Imagine a cat on the red square. It would force other cats into place one after another (dashed rings) until ${unitName(p, h.unit)} has no open square left. That dead end means no cat can go on the red square.`;
+    default:
+      return `Here's the next cat to get you moving again.`;
+  }
+}
+
+function showHint() {
+  const g = game(); if (!g || g.done || g.lives <= 0) return;
+  // With Auto paws on, squares your cats rule out are already shown, so skip to the next real step.
+  const c2 = g.c.slice();
+  let h = E.hint(g.p, c2);
+  while (h && h.type === 'attack' && store.auto) { h.out.forEach(i => { c2[i] = 1; }); h = E.hint(g.p, c2); }
+  if (!h) return;
+  g.h = (g.h || 0) + 1; save();
+  curHint = h;
+  clearHighlights();
+  const els = boardEl.children;
+  (h.focus || []).forEach(i => els[i].classList.add('hl'));
+  (h.out || []).forEach(i => { els[i].classList.remove('hl'); els[i].classList.add('hl-out'); });
+  (h.chain || []).forEach(i => els[i].classList.add('hl-chain'));
+  if (h.type === 'single' || h.type === 'reveal' || h.type === 'badPaw' || h.type === 'attack') { els[h.cell].classList.remove('hl'); els[h.cell].classList.add('hl-cell'); }
+  $('hintText').textContent = hintText(h);
+  $('hintApply').textContent = h.type === 'single' || h.type === 'reveal' ? 'Place the cat' : h.type === 'badPaw' ? 'Remove the paw' : N_text(h);
+  $('bot').classList.add('hinting');
+  const card = $('hintCard'); card.hidden = false;
+  card.style.animation = 'none'; void card.offsetWidth; card.style.animation = '';
+  $('hintApply').focus({ preventScroll: true });
+}
+const N_text = h => h.out && h.out.length === 1 ? 'Paw that square' : 'Paw those squares';
+
+function clearHighlights() {
+  [...boardEl.children].forEach(el => el.classList.remove('hl', 'hl-out', 'hl-cell', 'hl-chain'));
+}
+function hideHint() {
+  curHint = null; clearHighlights();
+  $('hintCard').hidden = true; $('bot').classList.remove('hinting');
+}
+function applyHint() {
+  const h = curHint, g = game(); if (!h || !g) return;
+  hideHint();
+  if (h.type === 'single' || h.type === 'reveal') {
+    g.c[h.cell] = 2; g.note = `There's the cat for ${patchName(g.p, g.p.regions[h.cell])}.`; g.warn = false;
+    save(); render(); ripple(h.cell); checkWin();
+  } else if (h.type === 'badPaw') {
+    changePaws(g2 => { g2.c[h.cell] = 0; });
+  } else {
+    changePaws(g2 => { h.out.forEach(i => { if (g2.c[i] === 0) g2.c[i] = 1; }); }, { stagger: true });
+  }
 }
 
 function loadPuzzle(id, fresh) {
+  hideHint();
   store.level = id; renderLevels();
-  $('win').hidden = true;
-  if (store.games[id] && !fresh) { undoStack = []; buildBoard(); render(); save(); queuePrefetch(); return; }
+  $('win').hidden = $('lost').hidden = true;
+  undoStack = []; lastTap = null;
+  const show = () => { buildBoard(); render({ still: true }); renderHearts(); save(); queuePrefetch(); boardEl.classList.remove('out'); };
+  boardEl.classList.add('out');
+  if (store.games[id] && !fresh) { setTimeout(show, 160); return; }
   const use = p => {
-    store.games[id] = { p, c: new Array(p.n * p.n).fill(0), t: 0, h: 0, done: false, note: '' };
-    undoStack = []; $('loading').hidden = true; boardEl.style.visibility = '';
-    buildBoard(); render(); save(); queuePrefetch();
+    store.games[id] = { p, c: new Array(p.n * p.n).fill(0), t: 0, h: 0, lives: LIVES, done: false, note: '' };
+    $('loading').hidden = true;
+    show();
   };
-  if (prefetch[id]) { const p = prefetch[id]; delete prefetch[id]; use(p); return; }
-  $('loading').hidden = false; boardEl.style.visibility = 'hidden';
-  setTimeout(() => use(slim(E.generate(id))), 40);
+  if (prefetch[id]) { const p = prefetch[id]; delete prefetch[id]; setTimeout(() => use(p), 160); return; }
+  const want = ++loadToken;
+  setTimeout(() => { if (want === loadToken && waiting) $('loading').hidden = false; }, 200);
+  waiting = true;
+  requestPuzzle(id).then(p => { if (want === loadToken && store.level === id) { waiting = false; use(p); } else prefetch[id] = p; });
+}
+let loadToken = 0, waiting = false;
+
+function retryBoard() {
+  const g = game(); if (!g) return;
+  g.c = g.c.map(() => 0); g.t = 0; g.lives = LIVES; g.done = false; g.note = ''; g.h = 0;
+  $('lost').hidden = true; undoStack = [];
+  boardEl.classList.add('out');
+  setTimeout(() => { buildBoard(); render({ still: true }); renderHearts(); save(); boardEl.classList.remove('out'); }, 160);
 }
 
-const slim = p => ({ n: p.n, seed: p.seed, regions: p.regions, solution: p.solution });
-
+let prefetching = {};
 function queuePrefetch() {
   const id = store.level;
-  if (prefetch[id]) return;
-  setTimeout(() => { if (!prefetch[id]) prefetch[id] = slim(E.generate(id)); }, 1500);
+  if (prefetch[id] || prefetching[id]) return;
+  prefetching[id] = true;
+  setTimeout(() => requestPuzzle(id).then(p => { prefetch[id] = p; prefetching[id] = false; }), worker ? 300 : 1500);
 }
 
 function tick() {
   const now = performance.now(), g = game();
-  if (g && !g.done && !document.hidden && $('rules').hidden && lastTick) {
+  if (g && !g.done && g.lives > 0 && !document.hidden && $('rules').hidden && lastTick) {
     g.t += now - lastTick;
     $('time').textContent = fmt(g.t);
   }
   lastTick = now;
 }
 
-// Pointer play: tap cycles, drag paints paw prints (or wipes them if you start on one).
+// Pointer play: tap toggles a paw, a quick double-tap tries a cat, drag paints paws.
 boardEl.addEventListener('pointerdown', e => {
   const el = e.target.closest('.cell'); const g = game();
-  if (!el || !g || g.done || e.button > 0) return;
+  if (!el || !g || g.done || g.lives <= 0 || e.button > 0) return;
   e.preventDefault();
   const i = +el.dataset.i;
   drag = { start: i, moved: false, before: g.c.slice(), erase: g.c[i] === 1, id: e.pointerId };
@@ -432,22 +697,38 @@ boardEl.addEventListener('pointermove', e => {
   const g = game(), i = +el.dataset.i;
   if (!drag.moved && i === drag.start) return;
   const paint = j => { if (drag.erase ? g.c[j] === 1 : g.c[j] === 0) g.c[j] = drag.erase ? 0 : 1; };
-  if (!drag.moved) { drag.moved = true; paint(drag.start); }
+  if (!drag.moved) { drag.moved = true; lastTap = null; hideHint(); paint(drag.start); }
   paint(i); render();
 });
 const endDrag = e => {
   if (!drag || (e && e.pointerId !== drag.id)) return;
   const d = drag; drag = null;
   const g = game();
-  if (!d.moved) { if (e.type === 'pointerup') cycle(d.start); return; }
-  if (g.c.some((v, i) => v !== d.before[i])) { undoStack.push(d.before); g.note = ''; }
-  save(); render(); checkWin();
+  if (!d.moved) {
+    if (e.type !== 'pointerup') return;
+    const now = performance.now();
+    if (lastTap && lastTap.i === d.start && now - lastTap.t < DOUBLE_TAP_MS) {
+      // Second tap of a double-tap: take back the first tap's paw, then try a cat.
+      if (lastTap.undo) { g.c[d.start] = lastTap.was; if (undoStack[undoStack.length - 1] === lastTap.undo) undoStack.pop(); }
+      lastTap = null;
+      tryCat(d.start);
+    } else {
+      const was = g.c[d.start];
+      if (was >= 2) { nope(d.start); lastTap = { i: d.start, t: now, was, undo: null }; return; }
+      togglePaw(d.start);
+      lastTap = { i: d.start, t: now, was, undo: undoStack[undoStack.length - 1] };
+    }
+    return;
+  }
+  if (g.c.some((v, i) => v !== d.before[i])) { pushUndo(d.before); g.note = ''; }
+  save(); render();
 };
 boardEl.addEventListener('pointerup', endDrag);
 boardEl.addEventListener('pointercancel', endDrag);
+boardEl.addEventListener('dblclick', e => e.preventDefault());
 boardEl.addEventListener('click', e => {
   const el = e.target.closest('.cell');
-  if (el && e.detail === 0) cycle(+el.dataset.i); // keyboard Enter / Space
+  if (el && e.detail === 0) togglePaw(+el.dataset.i); // keyboard Enter / Space
 });
 boardEl.addEventListener('keydown', e => {
   const el = e.target.closest('.cell'); const g = game();
@@ -458,27 +739,34 @@ boardEl.addEventListener('keydown', e => {
     e.preventDefault();
     const rr = Math.min(n - 1, Math.max(0, r + moves[e.key][0])), cc = Math.min(n - 1, Math.max(0, c + moves[e.key][1]));
     boardEl.children[rr * n + cc].focus();
-  } else if (e.key === 'c' || e.key === 'x' || e.key === 'p' || e.key === 'Backspace' || e.key === 'Delete') {
-    e.preventDefault();
-    const v = e.key === 'c' ? 2 : e.key === 'Backspace' || e.key === 'Delete' ? 0 : 1;
-    change(g2 => { g2.c[i] = g2.c[i] === v ? 0 : v; });
-  }
+  } else if (e.key === 'c') { e.preventDefault(); tryCat(i); }
+  else if (e.key === 'x' || e.key === 'p') { e.preventDefault(); togglePaw(i); }
 });
 
 $('levels').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (b) loadPuzzle(b.dataset.l);
+  const b = e.target.closest('button'); if (b && b.dataset.l !== store.level) loadPuzzle(b.dataset.l);
 });
-$('undo').onclick = () => { const g = game(); if (!undoStack.length || g.done) return; g.c = undoStack.pop(); g.note = ''; save(); render(); };
-$('hint').onclick = hint;
-$('clear').onclick = () => change(g => { g.c = g.c.map(() => 0); });
+$('undo').onclick = () => {
+  const g = game(); if (!undoStack.length || g.done || g.lives <= 0) return;
+  const snap = undoStack.pop();
+  g.c = g.c.map((v, i) => v >= 2 ? v : (snap[i] >= 2 ? 0 : snap[i]));
+  g.note = ''; hideHint(); save(); render();
+};
+$('hint').onclick = () => { if (curHint) hideHint(); else showHint(); };
+$('hintClose').onclick = hideHint;
+$('hintApply').onclick = applyHint;
+$('clear').onclick = () => changePaws(g => { g.c = g.c.map(v => v === 1 ? 0 : v); });
 $('new').onclick = () => loadPuzzle(store.level, true);
-$('auto').onchange = e => { store.auto = e.target.checked; save(); render(); };
+$('auto').onchange = e => { store.auto = e.target.checked; save(); render({ stagger: true }); };
 $('rulesBtn').onclick = () => { $('rules').hidden = false; $('rulesOk').focus(); };
 $('rulesOk').onclick = () => { $('rules').hidden = true; store.seenRules = true; save(); };
 $('winLook').onclick = () => { $('win').hidden = true; };
 $('winNext').onclick = () => loadPuzzle(store.level, true);
+$('winUp').onclick = () => { const li = LEVELS.findIndex(l => l.id === store.level); loadPuzzle(LEVELS[Math.min(li + 1, LEVELS.length - 1)].id, true); };
+$('lostRetry').onclick = retryBoard;
+$('lostNew').onclick = () => loadPuzzle(store.level, true);
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { $('rules').hidden = true; $('win').hidden = true; }
+  if (e.key === 'Escape') { $('rules').hidden = true; $('win').hidden = true; hideHint(); }
   if ((e.metaKey || e.ctrlKey) && e.key === 'z') { e.preventDefault(); $('undo').click(); }
 });
 document.addEventListener('visibilitychange', () => { lastTick = performance.now(); save(); });
@@ -491,10 +779,11 @@ function start(data) {
   const src = (data && data.games) ? data : saved;
   if (src && src.games) store = Object.assign(store, src);
   if (!LEVELS.some(l => l.id === store.level)) store.level = 'beginner';
+  for (const id in store.games) { const g = store.games[id]; if (g && g.lives == null) g.lives = LIVES; }
   $('auto').checked = !!store.auto;
   loadPuzzle(store.level);
   if (!store.seenRules) $('rules').hidden = false;
-  ticker = setInterval(tick, 500);
+  setInterval(tick, 500);
 }
 window.claude?.hot?.snapshot?.(() => store);
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
