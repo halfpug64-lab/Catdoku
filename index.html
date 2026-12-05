@@ -13,10 +13,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/fredoka-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* Fonts ship with the game (SIL Open Font License) so it looks the same offline */
+@font-face{font-family:Fredoka;font-style:normal;font-weight:300 700;font-display:swap;src:url(fonts/fredoka-latin.woff2) format("woff2")}
+@font-face{font-family:Nunito;font-style:normal;font-weight:200 1000;font-display:swap;src:url(fonts/nunito-latin.woff2) format("woff2")}
 /* VOICE  cozy game, warm and playful but calm enough for long thinking
    IDEA   a patchwork quilt: each region is a solid fabric patch, cats nap on it, paw prints say "no cat here"
    PICTURE the board itself, stitched patches with drawn cats, filling most of the screen
@@ -954,6 +956,10 @@ function start(data) {
   loadPuzzle(store.level);
   if (!store.seenRules) $('rules').hidden = false;
   setInterval(tick, 500);
+}
+// Offline play: a service worker keeps every file of the game on the device.
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
 }
 window.claude?.hot?.snapshot?.(() => store);
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
