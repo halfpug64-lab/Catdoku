@@ -49,11 +49,12 @@ h1 svg{width:38px;height:38px;flex:none;animation:bob 3s ease-in-out infinite}
 .levels button[aria-pressed=true] span{color:inherit;opacity:.8}
 .levels button.solved::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);margin:0 auto}
 .stage{grid-area:board;display:grid;place-items:center;position:relative}
-.board{display:grid;border:6px solid var(--bind);border-radius:16px;overflow:hidden;background:var(--bind);touch-action:none;box-shadow:0 6px 0 color-mix(in oklab,var(--bind) 55%,transparent);position:relative;transition:opacity .2s,transform .25s var(--spring),width .25s ease,height .25s ease}
+.board{display:grid;border:6px solid var(--bind);border-radius:16px;background:var(--bind);touch-action:none;box-shadow:0 6px 0 color-mix(in oklab,var(--bind) 55%,transparent);position:relative;transition:opacity .2s,transform .25s var(--spring)}
 .board.out{opacity:0;transform:scale(.94)}
 .board.shake{animation:boardShake .4s ease}
 @keyframes boardShake{20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
-.cell{appearance:none;border:0;padding:0;margin:0;position:relative;cursor:pointer;background-color:color-mix(in oklab,var(--fab) var(--fm),#0b0e1c);display:grid;place-items:center;outline-offset:-4px}
+.cell{appearance:none;border:0;padding:0;margin:0;position:relative;cursor:pointer;background-color:color-mix(in oklab,var(--fab) var(--fm),#0b0e1c);display:grid;place-items:center;outline-offset:-4px;transition:filter .35s ease}
+.cell.ctl{border-top-left-radius:10px}.cell.ctr{border-top-right-radius:10px}.cell.cbl{border-bottom-left-radius:10px}.cell.cbr{border-bottom-right-radius:10px}
 .cell>svg{grid-area:1/1;pointer-events:none;position:relative;z-index:1}
 .cell.enter{animation:cellIn .5s var(--spring) both;animation-delay:var(--d)}
 @keyframes cellIn{from{opacity:0;transform:scale(.4) rotate(-8deg)}}
@@ -77,14 +78,31 @@ h1 svg{width:38px;height:38px;flex:none;animation:bob 3s ease-in-out infinite}
 @keyframes cellShake{20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
 .cell.nope .cat,.cell.nope .cross{animation:nope .35s ease}
 @keyframes nope{30%{transform:rotate(-10deg)}70%{transform:rotate(8deg)}}
-.cell::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;opacity:0}
+.cell::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;opacity:0;border-radius:inherit}
 .cell.rip::after{background:radial-gradient(circle,rgba(255,255,255,.75),rgba(255,255,255,0) 70%);animation:rip .55s ease both;animation-delay:var(--rd)}
 @keyframes rip{40%{opacity:1}100%{opacity:0}}
-.cell.hl::after{opacity:1;box-shadow:inset 0 0 0 3px var(--gold);animation:glow 1.2s ease-in-out infinite}
-.cell.hl-out::after{opacity:1;box-shadow:inset 0 0 0 3px #e8436f;background:rgba(232,67,111,.35);animation:glow 1.2s ease-in-out infinite}
-.cell.hl-cell::after{opacity:1;box-shadow:inset 0 0 0 4px var(--gold),inset 0 0 18px rgba(255,200,61,.9);animation:glow .9s ease-in-out infinite}
-.cell.hl-chain::after{opacity:1;border:3px dashed #fff;border-radius:50%;inset:14%}
-@keyframes glow{50%{opacity:.45}}
+/* Hint spotlight: the rest of the board dims, the squares that matter stay lit */
+.board.dim .cell:not(.lit){filter:brightness(.42) saturate(.75)}
+.cell.lit{z-index:1}
+.cell.t-out,.cell.t-cat,.cell.t-bad{animation:litPop .45s var(--spring) both;animation-delay:var(--ld,0ms);z-index:2}
+@keyframes litPop{0%{transform:scale(1)}45%{transform:scale(1.14)}100%{transform:scale(1)}}
+.cell.t-out::after,.cell.t-cat::after,.cell.t-bad::after{opacity:1;box-shadow:inset 0 0 0 3px #fff,0 0 0 2px rgba(11,14,28,.55);animation:ring 1.4s ease-in-out infinite;animation-delay:var(--ld,0ms)}
+.cell.t-bad::after{box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 7px #e8436f}
+@keyframes ring{50%{box-shadow:inset 0 0 0 5px #fff,0 0 0 2px rgba(11,14,28,.55)}}
+.cell .ghost{position:absolute;inset:0;margin:auto;pointer-events:none;z-index:1;animation:ghost 1.4s ease-in-out infinite;animation-delay:var(--ld,0ms)}
+.cell .paw.ghost{width:44%;height:44%;fill:#fff;opacity:.9;filter:drop-shadow(0 1px 0 rgba(11,14,28,.5))}
+.cell .cat.ghost{width:78%;height:78%;opacity:.75}
+.cell .cat.ghost.dream{width:56%;height:56%;opacity:.5}
+@keyframes ghost{0%,100%{transform:scale(.9)}50%{transform:scale(1.04)}}
+.hlayer{position:absolute;left:0;top:0;pointer-events:none;z-index:5;overflow:visible;transition:opacity .25s ease}
+.hlayer.gone{opacity:0}
+.hlayer .ol{animation:olIn .45s ease both}
+@keyframes olIn{from{opacity:0}}
+.hlayer .under{fill:none;stroke:rgba(11,14,28,.75);stroke-width:6;stroke-linecap:round}
+.hlayer .ants{fill:none;stroke-width:3;stroke-linecap:round;stroke-dasharray:7 6;animation:march 1s linear infinite}
+@keyframes march{to{stroke-dashoffset:-13}}
+.hlayer .lab rect{fill:#fff;stroke:#0b0e1c;stroke-width:2}
+.hlayer .lab text{font:700 12px Fredoka,sans-serif;fill:#0b0e1c;text-anchor:middle;dominant-baseline:central}
 .board.won .cell .cat,.board.won .cell .cat.pop{animation:hop .55s ease var(--wd,0ms) 2,nap 1.8s ease-in-out calc(var(--wd,0ms) + 1.2s) infinite alternate}
 @keyframes hop{50%{transform:translateY(-22%) scale(1.08)}}
 @keyframes nap{to{transform:translateY(3%) scale(1.04)}}
@@ -122,12 +140,29 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .toggle input:checked{background:var(--accent)}
 .toggle input:checked::after{left:21px}
 .link{background:none;border:0;font-weight:800;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;padding:0 4px}
-.hintcard{display:grid;gap:10px;background:var(--panel);border:3px solid var(--gold);border-radius:16px;padding:12px 14px;animation:rise .35s var(--spring) both}
-.hintcard[hidden]{display:none}
-.hintcard p{margin:0;font-size:15px;line-height:1.4;font-weight:700}
-.hintcard .acts{display:flex;gap:8px}
-.hintcard .btn{flex:1;min-height:44px}
-.bot.hinting>:not(.hintcard){display:none}
+.top{position:relative}
+.top.hinting .levels{display:none}
+.hintbar{position:relative;background:color-mix(in oklab,var(--panel) 94%,transparent);border:3px solid var(--ink);border-radius:18px;padding:12px 40px 12px 14px;box-shadow:0 5px 0 color-mix(in oklab,var(--bind) 35%,transparent);animation:barIn .45s var(--spring) both;transform-origin:50% 0}
+.hintbar[hidden]{display:none}
+.hintbar.closing{animation:barOut .22s ease-in both}
+@keyframes barIn{from{opacity:0;transform:translateY(-18px) scale(.94)}}
+@keyframes barOut{to{opacity:0;transform:translateY(-12px) scale(.96)}}
+.hintbar p{margin:0;font-size:15.5px;line-height:1.38;font-weight:800;text-wrap:pretty}
+.hintbar p em{font-style:normal;display:block;margin-top:4px;text-wrap:wrap}
+.hintbar .x{position:absolute;top:-12px;right:-12px;width:44px;height:44px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center}
+.hintbar .x span{width:32px;height:32px;border-radius:50%;background:var(--panel);border:3px solid var(--ink);display:grid;place-items:center;transition:transform .15s}
+.hintbar .x:active span{transform:scale(.88)}
+.hintbar .x svg{width:14px;height:14px;stroke:var(--accent);stroke-width:4;stroke-linecap:round}
+.tint{border-radius:7px;padding:0 6px;background:var(--fab);color:#1f2440;white-space:nowrap;box-shadow:inset 0 -2px 0 rgba(11,14,28,.25)}
+.tint.f9{color:#fff}
+.applybar{display:grid;gap:8px;animation:barUp .45s var(--spring) both}
+.applybar[hidden]{display:none}
+.applybar.closing{animation:barDown .2s ease-in both}
+@keyframes barUp{from{opacity:0;transform:translateY(22px)}}
+@keyframes barDown{to{opacity:0;transform:translateY(14px)}}
+.apply{min-height:56px;border:0;border-radius:16px;background:#3fa35b;color:#fff;font:700 22px/1 Fredoka,sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;box-shadow:0 5px 0 #2a7a40;transition:transform .1s,box-shadow .1s}
+.apply:active{transform:translateY(4px);box-shadow:0 1px 0 #2a7a40}
+.bot.hinting>:not(.applybar){display:none}
 .sheet{position:fixed;inset:0;background:rgba(11,14,28,.55);display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:10;animation:fadeIn .25s ease both}
 .sheet[hidden],.loading[hidden]{display:none}
 .card{background:var(--panel);border:3px solid var(--ink);border-radius:20px;padding:22px;max-width:460px;width:100%;max-height:100%;overflow:auto;-webkit-user-select:text;user-select:text;animation:rise .45s var(--spring) both}
@@ -166,8 +201,8 @@ h1{font-size:32px}
 h1{font-size:26px}
 h1 svg{width:30px;height:30px}
 .hearts svg{width:20px;height:20px}
-.top:has(+ .stage + .bot.hinting) .levels{display:none}
-.hintcard p{font-size:14px}
+.hintbar p{font-size:14px}
+.apply{min-height:46px;font-size:19px}
 }
 /* Tall landscape screens (Duo open, iPad): even side margins, panel starts below the status-bar corner */
 @media (orientation:landscape) and (min-width:600px) and (min-height:500px){
@@ -200,16 +235,22 @@ h1 svg{width:30px;height:30px}
 </defs>
 </svg>
 
+<input type="checkbox" switch id="hapticSwitch" tabindex="-1" aria-hidden="true" style="position:fixed;left:-200px;top:0;opacity:0;pointer-events:none"><label for="hapticSwitch" id="hapticLabel" aria-hidden="true" style="position:fixed;left:-200px;top:0;opacity:0;pointer-events:none"></label>
 <div class="app" id="app">
-  <div class="top">
+  <div class="top" id="top">
     <div class="head">
       <h1><svg viewBox="0 0 100 100" style="--fur:#f08a3c;--patch:#ffd2a8;--earin:#ffc2b0" aria-hidden="true"><use href="#cat"/></svg>Catdoku</h1>
       <div class="stats"><div class="hearts" id="hearts" aria-label="Lives"></div><span class="clock" id="time">0:00</span></div>
     </div>
     <div class="levels" id="levels" role="group" aria-label="Difficulty"></div>
+    <div class="hintbar" id="hintBar" hidden role="status" aria-live="polite">
+      <p id="hintText"></p>
+      <button class="x" id="hintClose" type="button" aria-label="Close hint"><span><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2 L12 12 M12 2 L2 12"/></svg></span></button>
+    </div>
   </div>
   <div class="stage" id="stage">
     <div class="board" id="board" role="grid" aria-label="Catdoku board"></div>
+    <svg class="hlayer" id="hlayer" aria-hidden="true"></svg>
     <div class="loading" id="loading" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="22" fill="#e8436f"/><path d="M14 22c10 4 26 4 36 0M11 34c12 5 30 5 42 0M16 46c10 3 22 3 32 0M26 11c-6 12-6 30 0 42M40 11c4 12 4 30 0 42" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2.5"/><path d="M52 40c6 6 8 12 4 18" fill="none" stroke="#e8436f" stroke-width="3" stroke-linecap="round"/></svg>Stitching a new quilt…</div>
   </div>
   <div class="bot" id="bot">
@@ -222,11 +263,11 @@ h1 svg{width:30px;height:30px}
     </div>
     <div class="row">
       <label class="toggle" for="auto"><input type="checkbox" id="auto">Auto paws</label>
+      <label class="toggle" for="buzz"><input type="checkbox" id="buzz">Haptics</label>
       <button class="link" id="rulesBtn" type="button">How to play</button>
     </div>
-    <div class="hintcard" id="hintCard" hidden role="status">
-      <p id="hintText"></p>
-      <div class="acts"><button class="btn" id="hintClose" type="button">Got it</button><button class="btn main" id="hintApply" type="button">Do it for me</button></div>
+    <div class="applybar" id="applyBar" hidden>
+      <button class="apply" id="hintApply" type="button">Apply</button>
     </div>
   </div>
 </div>
@@ -243,7 +284,7 @@ h1 svg{width:30px;height:30px}
     </ol>
     <p><b>Tap</b> a square to leave a paw print, your note that no cat goes there. Tap it again to pick it back up. Drag across squares to paw lots at once.</p>
     <p><b>Double-tap fast</b> to place a cat. If you're right, the cat moves in for good. If you're wrong, the square gets a red ✕ and you lose a heart. You have 3 hearts per board.</p>
-    <p>Stuck? Hint shows you the next step and explains why it works. Every board has exactly one answer, and logic always gets you there.</p>
+    <p>Stuck? Hint dims the board, outlines the row, column or patch that matters, and tells you why. Press Apply to make the move, or the ✕ to close it and do it yourself. Every board has exactly one answer, and logic always gets you there.</p>
     <div class="lv">
       <b>Beginner</b><span>5×5, simple steps</span>
       <b>Easy</b><span>6×6, simple steps</span>
@@ -300,7 +341,7 @@ const $ = id => document.getElementById(id);
 const boardEl = $('board'), stage = $('stage');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-let store = { level: 'beginner', games: {}, best: {}, wins: {}, auto: false, seenRules: false };
+let store = { level: 'beginner', games: {}, best: {}, wins: {}, auto: false, buzz: true, seenRules: false };
 let undoStack = [], drag = null, lastTap = null, prefetch = {}, lastTick = 0, fabCache = {}, curHint = null;
 
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
@@ -387,7 +428,8 @@ function buildBoard() {
     sh.push(r < n - 1 && diff(i + n) ? 'inset 0 -2px 0 var(--seam)' : (r < n - 1 ? 'inset 0 -1px 0 var(--thin)' : ''));
     if (c > 0 && diff(i - 1)) sh.push('inset 2px 0 0 var(--seam)');
     if (r > 0 && diff(i - n)) sh.push('inset 0 2px 0 var(--seam)');
-    html += `<button type="button" class="cell f${fab[reg]} enter" data-i="${i}" data-s="" role="gridcell" style="--d:${(r + c) * 28}ms;box-shadow:${sh.filter(Boolean).join(',') || 'none'}" aria-label="${cellName(n, i)}, ${FABRIC_NAMES[fab[reg]]} patch"></button>`;
+    const corner = i === 0 ? ' ctl' : i === n - 1 ? ' ctr' : i === n * (n - 1) ? ' cbl' : i === n * n - 1 ? ' cbr' : '';
+    html += `<button type="button" class="cell f${fab[reg]}${corner} enter" data-i="${i}" data-s="" role="gridcell" style="--d:${(r + c) * 28}ms;box-shadow:${sh.filter(Boolean).join(',') || 'none'}" aria-label="${cellName(n, i)}, ${FABRIC_NAMES[fab[reg]]} patch"></button>`;
   }
   boardEl.innerHTML = html;
   setTimeout(() => [...boardEl.children].forEach(el => el.classList.remove('enter')), (2 * n) * 28 + 600);
@@ -399,6 +441,7 @@ function sizeBoard() {
   const w = stage.clientWidth, h = stage.clientHeight;
   const n = g.p.n, s = Math.max(120, Math.floor(Math.min(w, h, 760) - 12));
   boardEl.style.width = boardEl.style.height = (Math.floor(s / n) * n + 12) + 'px';
+  if (curView) drawOverlay();
 }
 
 function ruledOut() {
@@ -494,6 +537,7 @@ function checkWin() {
   const g = game();
   if (g.done || g.c.filter(v => v === 2).length !== g.p.n) return;
   g.done = true; g.note = '';
+  buzz('win');
   hideHint();
   const id = store.level, prev = store.best[id];
   const mistakes = LIVES - g.lives;
@@ -526,6 +570,8 @@ function changePaws(fn, opts) {
 }
 
 function togglePaw(i) {
+  const g0 = game();
+  if (g0 && !g0.done && g0.lives > 0 && g0.c[i] < 2) buzz('paw');
   changePaws(g => { if (g.c[i] === 0) g.c[i] = 1; else if (g.c[i] === 1) g.c[i] = 0; });
 }
 
@@ -540,11 +586,11 @@ function tryCat(i) {
   const p = g.p, n = p.n;
   hideHint();
   if (p.solution[Math.floor(i / n)] === i % n) {
-    g.c[i] = 2;
+    g.c[i] = 2; buzz('cat');
     g.note = `Nice, that's the cat for ${patchName(p, p.regions[i])}.`; g.warn = false;
     save(); render(); ripple(i); checkWin();
   } else {
-    g.c[i] = 3; g.lives--;
+    g.c[i] = 3; g.lives--; buzz('wrong');
     g.note = g.lives > 0 ? `No cat there. You lost a heart (${g.lives} left).` : 'No cat there, and that was your last heart.'; g.warn = true;
     save(); render(); renderHearts(g.lives);
     const el = boardEl.children[i];
@@ -554,41 +600,124 @@ function tryCat(i) {
   }
 }
 
-/* Hints: find the simplest logical step and explain it. */
-function hintText(h) {
-  const g = game(), p = g.p, n = p.n;
+/* Haptics. iOS has no vibrate API for web pages, but toggling a switch-style checkbox
+   gives a light tap, so a hidden one gets clicked. Elsewhere navigator.vibrate is used.
+   Both only work inside a tap or click, never during a drag. */
+const canVibrate = typeof navigator.vibrate === 'function';
+function buzz(kind) {
+  if (!store.buzz) return;
+  const taps = kind === 'wrong' ? 2 : kind === 'win' ? 3 : 1;
+  if (canVibrate) { navigator.vibrate(kind === 'wrong' ? [30, 60, 30] : kind === 'win' ? [20, 50, 20, 50, 40] : kind === 'cat' ? 25 : 10); return; }
+  const lab = $('hapticLabel');
+  lab.click();
+  for (let k = 1; k < taps; k++) setTimeout(() => lab.click(), k * 110);
+}
+
+/* Hints: find the simplest logical step, spotlight it on the board and explain it. */
+const tint = (p, g) => { const f = fabrics(p)[g]; return `<b class="tint f${f}">${FABRIC_NAMES[f]}</b>`; };
+const tints = (p, gs) => listJoin(gs.map(g => tint(p, g)));
+const unitHtml = (p, u, capital) => u.kind === 'region' ? `${capital ? 'The' : 'the'} ${tint(p, u.idx)} patch` : (capital ? cap(u.kind === 'row' ? 'row' : 'column') : (u.kind === 'row' ? 'row' : 'column')) + ' ' + (u.idx + 1);
+const lineCellsOf = (n, axis, l) => [...Array(n)].map((_, k) => axis === 0 ? l * n + k : k * n + l);
+
+// Turn a hint into words, outlines and spotlit squares.
+function hintView(h) {
+  const g = game(), p = g.p, n = p.n, FB = fabrics(p);
   const N = h.out ? h.out.length : 0;
-  const these = N === 1 ? 'this square' : `these ${N} squares`;
+  const pawIt = N === 1 ? 'Paw the highlighted square.' : `Paw all ${N} highlighted squares.`;
+  const lineOl = (axis, l) => ({ cells: lineCellsOf(n, axis, l), color: '#fff', label: { axis, l } });
+  const regOl = (gi, cells, inner) => ({ cells: cells || p.regions.map((r, i) => r === gi ? i : -1).filter(i => i >= 0), color: FAB[FB[gi]], inset: inner ? 8 : 3.5 });
+  const linesOl = (axis, ls) => ({ cells: ls.flatMap(l => lineCellsOf(n, axis, l)), color: '#fff', labels: ls.map(l => ({ axis, l })) });
+  const unitOl = (u, cells) => u.kind === 'region' ? regOl(u.idx, cells) : { cells: cells || u.cells, color: '#fff', label: { axis: u.kind === 'row' ? 0 : 1, l: u.idx } };
+    const v = { text: '', outlines: [], out: h.out || [], cat: null, bad: null, dream: [] };
+  const L = (axis, l) => lineName(axis, l), LS = (axis, ls) => linesName(axis, ls);
+  const rows = axis => axis === 0 ? 'rows' : 'columns';
   switch (h.type) {
+    case 'single':
+      v.text = h.unit.kind === 'region' && h.unit.cells.length === 1
+        ? `The ${tint(p, h.unit.idx)} patch is just one square, so its cat has to go right there.`
+        : h.unit.kind === 'region'
+        ? `Only one ${tint(p, h.unit.idx)} square is still open, so the ${tint(p, h.unit.idx)} cat must go there.`
+        : `${unitHtml(p, h.unit, true)} has only one open square left. Every other square in it is pawed, crossed out or ruled out by a cat, so its cat must go there.`;
+      v.text += `<em>Place a cat on the highlighted square.</em>`;
+      v.outlines.push(unitOl(h.unit)); v.cat = h.cell; break;
+    case 'reveal':
+      v.text = `There's no easy step left from here, so here's the next cat to get you going.<em>Place a cat on the highlighted square.</em>`;
+      v.cat = h.cell; break;
     case 'badPaw':
-      return `This paw print sits where a cat belongs. ` + (h.unit ? `Without a cat here, ${unitName(p, h.unit)} would run out of open squares, so the paw has to go.` : `It's the only spot that works with the rest of the board, so the paw has to go.`);
-    case 'single': {
-      const u = unitName(p, h.unit);
-      return `${cap(u)} has only one open square left. Every other square in it is pawed, crossed out, or ruled out by a cat, so its cat has to go right here.`;
+      v.text = `There's a paw print on a square that actually needs a cat. ` + (h.unit ? `If that square stayed empty, the rules would eventually leave ${unitHtml(p, h.unit)} with nowhere for its cat.` : `It's the only spot that fits with the rest of the board.`) + `<em>Remove the highlighted paw.</em>`;
+      if (h.unit) v.outlines.push(unitOl(h.unit)); v.bad = h.cell; break;
+    case 'attack': {
+      const r = Math.floor(h.cell / n) + 1, c = h.cell % n + 1;
+      v.text = `Your cat in row ${r}, column ${c} rules out ${N === 1 ? '1 more square' : N + ' more squares'}. Each one shares its row, its column or the ${tint(p, p.regions[h.cell])} patch, or touches it.<em>${pawIt}</em>`;
+      v.outlines.push({ cells: [h.cell], color: '#fff' }); break;
     }
-    case 'attack':
-      return `Your cat at ${cellName(n, h.cell)} rules out ${these}. A cat on ${N === 1 ? 'it' : 'any of them'} would share a row, column or patch with it, or touch it.`;
     case 'patchInLine':
-      return `Every open square of ${patchName(p, h.region)} is in ${lineName(h.axis, h.line)}, so that patch's cat will use ${lineName(h.axis, h.line)}. A ${h.axis === 0 ? 'row' : 'column'} only gets one cat, so ${these} in it can't have one.`;
+      v.text = `All remaining ${tint(p, h.region)} squares are in ${L(h.axis, h.line)}. That patch's cat must be in ${L(h.axis, h.line)}, so squares of other colors in ${L(h.axis, h.line)} can't have a cat.<em>${pawIt}</em>`;
+      v.outlines.push(lineOl(h.axis, h.line), regOl(h.region, h.focus, true)); break;
     case 'lineInPatch':
-      return `Every open square in ${lineName(h.axis, h.line)} belongs to ${patchName(p, h.region)}. ${cap(lineName(h.axis, h.line))} needs a cat, so that patch's cat will be in it. That rules out ${these} of the patch outside ${lineName(h.axis, h.line)}.`;
-    case 'block': {
-      const u = unitName(p, h.unit);
-      return `${cap(u)} still needs a cat (its open squares glow gold). A cat on ${N === 1 ? 'the red square' : 'any red square'} would rule out every one of them at once, leaving ${u} with nowhere to go. So ${these} can't have a cat.`;
-    }
-    case 'patchGroup': {
-      const names = listJoin(h.regions.map(g2 => FABRIC_NAMES[fabrics(p)[g2]]));
-      return `The ${names} patches only have open squares in ${linesName(h.axis, h.lines)}. ${cap(word(h.regions.length))} patches need ${word(h.regions.length)} cats, which use up all of those ${h.axis === 0 ? 'rows' : 'columns'}. So ${these} in ${linesName(h.axis, h.lines)} can't have a cat.`;
-    }
-    case 'lineGroup': {
-      const names = listJoin(h.regions.map(g2 => FABRIC_NAMES[fabrics(p)[g2]]));
-      return `${cap(linesName(h.axis, h.lines))} only have open squares inside the ${names} patches. Those ${word(h.lines.length)} ${h.axis === 0 ? 'rows' : 'columns'} need ${word(h.lines.length)} cats, so those patches' cats are all in them. That rules out ${these} of those patches outside ${linesName(h.axis, h.lines)}.`;
-    }
+      v.text = `Every open square in ${L(h.axis, h.line)} is ${tint(p, h.region)}. ${cap(L(h.axis, h.line))} needs a cat, so the ${tint(p, h.region)} cat is in it, and ${tint(p, h.region)} squares outside ${L(h.axis, h.line)} can't have one.<em>${pawIt}</em>`;
+      v.outlines.push(lineOl(h.axis, h.line), regOl(h.region, h.focus.concat(h.out), true)); break;
+    case 'block':
+      v.text = `${unitHtml(p, h.unit, true)} still needs a cat, and only the outlined squares are left for it. A cat on ${N === 1 ? 'the highlighted square' : 'any highlighted square'} would rule out all of them at once, so ${N === 1 ? 'that square' : 'those squares'} can't have a cat.<em>${pawIt}</em>`;
+      v.outlines.push(unitOl(h.unit, h.focus)); break;
+    case 'patchGroup':
+      v.text = `The ${tints(p, h.regions)} patches only have open squares in ${LS(h.axis, h.lines)}. ${cap(word(h.regions.length))} patches need ${word(h.regions.length)} cats, which use up those ${rows(h.axis)}, so other colors in ${LS(h.axis, h.lines)} can't have a cat.<em>${pawIt}</em>`;
+      v.outlines.push(linesOl(h.axis, h.lines)); break;
+    case 'lineGroup':
+      v.text = `${cap(LS(h.axis, h.lines))} only have open squares in the ${tints(p, h.regions)} patches. Those ${word(h.lines.length)} ${rows(h.axis)} need ${word(h.lines.length)} cats, so those patches' cats are all inside them, and their squares outside ${LS(h.axis, h.lines)} can't have one.<em>${pawIt}</em>`;
+      v.outlines.push(linesOl(h.axis, h.lines)); break;
     case 'chain':
-      return `Imagine a cat on the red square. It would force other cats into place one after another (dashed rings) until ${unitName(p, h.unit)} has no open square left. That dead end means no cat can go on the red square.`;
+      v.text = `Picture a cat on the highlighted square. It would force cats onto the faded squares, one after another, until ${unitHtml(p, h.unit)} has no open square left. That can't happen, so no cat goes there.<em>Paw the highlighted square.</em>`;
+      v.outlines.push(unitOl(h.unit)); v.dream = h.chain || []; break;
     default:
-      return `Here's the next cat to get you moving again.`;
+      v.text = `Here's the next step.`;
   }
+  return v;
+}
+
+// Dashed outline around a set of squares, inset a little so it sits inside the seams.
+function outlinePath(cells, n, s, inset) {
+  const S = new Set(cells), has = (r, c) => r >= 0 && c >= 0 && r < n && c < n && S.has(r * n + c);
+  const d = inset || 3.5, segs = [];
+  const sides = [[-1, 0, 0, 1], [1, 0, 0, -1], [0, -1, -1, 0], [0, 1, 1, 0]]; // [nr,nc,tr,tc]
+  for (const i of S) {
+    const r = Math.floor(i / n), c = i % n;
+    for (const [nr, nc, tr, tc] of sides) {
+      if (has(r + nr, c + nc)) continue;
+      const cx = (c + .5) * s + nc * (s / 2 - d), cy = (r + .5) * s + nr * (s / 2 - d);
+      const end = sign => {
+        const ar = r + tr * sign, ac = c + tc * sign;
+        const k = !has(ar, ac) ? -d : has(ar + nr, ac + nc) ? d : 0;
+        return [cx + tc * sign * (s / 2 + k), cy + tr * sign * (s / 2 + k)];
+      };
+      const a = end(-1), b = end(1);
+      segs.push(`M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`);
+    }
+  }
+  return segs.join('');
+}
+
+let curView = null, hideTimer = 0;
+function drawOverlay() {
+  const svg = $('hlayer'), g = game();
+  if (!curView || !g) { svg.innerHTML = ''; return; }
+  const n = g.p.n, W = boardEl.clientWidth, s = W / n;
+  svg.style.left = (boardEl.offsetLeft + boardEl.clientLeft) + 'px';
+  svg.style.top = (boardEl.offsetTop + boardEl.clientTop) + 'px';
+  svg.setAttribute('width', W); svg.setAttribute('height', W);
+  svg.setAttribute('viewBox', `0 0 ${W} ${W}`);
+  let html = '';
+  curView.outlines.forEach((o, k) => {
+    const d = outlinePath(o.cells, n, s, o.inset);
+    html += `<g class="ol" style="animation-delay:${k * 120}ms"><path class="under" d="${d}"/><path class="ants" d="${d}" style="stroke:${o.color}"/>`;
+    for (const lb of o.labels || (o.label ? [o.label] : [])) {
+      const x = lb.axis === 1 ? (lb.l + .5) * s : -3, y = lb.axis === 1 ? W + 3 : (lb.l + .5) * s;
+      html += `<g class="lab"><rect x="${x - 11}" y="${y - 10}" width="22" height="20" rx="10"/><text x="${x}" y="${y + 1}">${lb.l + 1}</text></g>`;
+    }
+    html += '</g>';
+  });
+  svg.innerHTML = html;
+  svg.classList.remove('gone');
 }
 
 function showHint() {
@@ -599,38 +728,73 @@ function showHint() {
   while (h && h.type === 'attack' && store.auto) { h.out.forEach(i => { c2[i] = 1; }); h = E.hint(g.p, c2); }
   if (!h) return;
   g.h = (g.h || 0) + 1; save();
-  curHint = h;
+  clearTimeout(hideTimer);
   clearHighlights();
-  const els = boardEl.children;
-  (h.focus || []).forEach(i => els[i].classList.add('hl'));
-  (h.out || []).forEach(i => { els[i].classList.remove('hl'); els[i].classList.add('hl-out'); });
-  (h.chain || []).forEach(i => els[i].classList.add('hl-chain'));
-  if (h.type === 'single' || h.type === 'reveal' || h.type === 'badPaw' || h.type === 'attack') { els[h.cell].classList.remove('hl'); els[h.cell].classList.add('hl-cell'); }
-  $('hintText').textContent = hintText(h);
-  $('hintApply').textContent = h.type === 'single' || h.type === 'reveal' ? 'Place the cat' : h.type === 'badPaw' ? 'Remove the paw' : N_text(h);
-  $('bot').classList.add('hinting');
-  const card = $('hintCard'); card.hidden = false;
-  card.style.animation = 'none'; void card.offsetWidth; card.style.animation = '';
+  curHint = h; curView = hintView(h);
+  const v = curView, els = boardEl.children, n = g.p.n, fab = fabrics(g.p);
+  const lit = new Set();
+  v.outlines.forEach(o => o.cells.forEach(i => lit.add(i)));
+  v.out.forEach(i => lit.add(i)); v.dream.forEach(i => lit.add(i));
+  if (v.cat != null) lit.add(v.cat);
+  if (v.bad != null) lit.add(v.bad);
+  lit.forEach(i => els[i].classList.add('lit'));
+  const order = [...v.out].sort((a, b) => a - b);
+  order.forEach((i, k) => {
+    const el = els[i];
+    el.style.setProperty('--ld', 250 + k * 70 + 'ms');
+    el.classList.add('t-out');
+    el.insertAdjacentHTML('beforeend', pawSvg('ghost'));
+  });
+  if (v.cat != null) { els[v.cat].style.setProperty('--ld', '250ms'); els[v.cat].classList.add('t-cat'); els[v.cat].insertAdjacentHTML('beforeend', catSvg(fab[g.p.regions[v.cat]], 'ghost')); }
+  if (v.bad != null) { els[v.bad].style.setProperty('--ld', '250ms'); els[v.bad].classList.add('t-bad'); }
+  v.dream.forEach(i => els[i].insertAdjacentHTML('beforeend', catSvg(fab[g.p.regions[i]], 'ghost dream')));
+  boardEl.classList.add('dim');
+  drawOverlay();
+  $('hintText').innerHTML = v.text;
+  $('hintApply').textContent = 'Apply';
+  $('top').classList.add('hinting'); $('bot').classList.add('hinting');
+  for (const id of ['hintBar', 'applyBar']) {
+    const el = $(id); el.hidden = false; el.classList.remove('closing');
+    el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+  }
+  requestAnimationFrame(drawOverlay); // the board can shrink once the banner takes the level row's place
   $('hintApply').focus({ preventScroll: true });
 }
-const N_text = h => h.out && h.out.length === 1 ? 'Paw that square' : 'Paw those squares';
 
 function clearHighlights() {
-  [...boardEl.children].forEach(el => el.classList.remove('hl', 'hl-out', 'hl-cell', 'hl-chain'));
+  [...boardEl.children].forEach(el => {
+    el.classList.remove('lit', 't-out', 't-cat', 't-bad');
+    el.style.removeProperty('--ld');
+    el.querySelectorAll('.ghost').forEach(x => x.remove());
+  });
+  boardEl.classList.remove('dim');
 }
 function hideHint() {
-  curHint = null; clearHighlights();
-  $('hintCard').hidden = true; $('bot').classList.remove('hinting');
+  const was = !!curHint;
+  curHint = null; curView = null; clearHighlights();
+  const svg = $('hlayer');
+  if (!was) { svg.innerHTML = ''; return; }
+  svg.classList.add('gone');
+  $('hintBar').classList.add('closing'); $('applyBar').classList.add('closing');
+  clearTimeout(hideTimer);
+  hideTimer = setTimeout(() => {
+    $('hintBar').hidden = $('applyBar').hidden = true;
+    $('top').classList.remove('hinting'); $('bot').classList.remove('hinting');
+    svg.innerHTML = '';
+  }, reduceMotion ? 0 : 220);
 }
 function applyHint() {
   const h = curHint, g = game(); if (!h || !g) return;
   hideHint();
   if (h.type === 'single' || h.type === 'reveal') {
     g.c[h.cell] = 2; g.note = `There's the cat for ${patchName(g.p, g.p.regions[h.cell])}.`; g.warn = false;
+    buzz('cat');
     save(); render(); ripple(h.cell); checkWin();
   } else if (h.type === 'badPaw') {
+    buzz('paw');
     changePaws(g2 => { g2.c[h.cell] = 0; });
   } else {
+    buzz('paw');
     changePaws(g2 => { h.out.forEach(i => { if (g2.c[i] === 0) g2.c[i] = 1; }); }, { stagger: true });
   }
 }
@@ -720,7 +884,7 @@ const endDrag = e => {
     }
     return;
   }
-  if (g.c.some((v, i) => v !== d.before[i])) { pushUndo(d.before); g.note = ''; }
+  if (g.c.some((v, i) => v !== d.before[i])) { pushUndo(d.before); g.note = ''; if (e.type === 'pointerup') buzz('paw'); }
   save(); render();
 };
 boardEl.addEventListener('pointerup', endDrag);
@@ -758,6 +922,7 @@ $('hintApply').onclick = applyHint;
 $('clear').onclick = () => changePaws(g => { g.c = g.c.map(v => v === 1 ? 0 : v); });
 $('new').onclick = () => loadPuzzle(store.level, true);
 $('auto').onchange = e => { store.auto = e.target.checked; save(); render({ stagger: true }); };
+$('buzz').onchange = e => { store.buzz = e.target.checked; save(); buzz('paw'); };
 $('rulesBtn').onclick = () => { $('rules').hidden = false; $('rulesOk').focus(); };
 $('rulesOk').onclick = () => { $('rules').hidden = true; store.seenRules = true; save(); };
 $('winLook').onclick = () => { $('win').hidden = true; };
@@ -781,6 +946,8 @@ function start(data) {
   if (!LEVELS.some(l => l.id === store.level)) store.level = 'beginner';
   for (const id in store.games) { const g = store.games[id]; if (g && g.lives == null) g.lives = LIVES; }
   $('auto').checked = !!store.auto;
+  if (store.buzz == null) store.buzz = true;
+  $('buzz').checked = !!store.buzz;
   loadPuzzle(store.level);
   if (!store.seenRules) $('rules').hidden = false;
   setInterval(tick, 500);
