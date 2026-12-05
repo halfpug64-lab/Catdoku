@@ -183,6 +183,8 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .card p{margin:8px 0}
 .card .lv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:15px;margin:10px 0 16px}
 .card .lv b{font-family:Fredoka,sans-serif;font-weight:600;white-space:nowrap}
+.updsheet{z-index:25}
+.card .ver{font:600 12px/1.4 Fredoka,sans-serif;color:var(--soft);margin:10px 0 0}
 .card .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 .card .acts .btn{flex:1 1 120px}
 .wincats{display:flex;gap:4px;margin:2px 0 8px}
@@ -350,7 +352,17 @@ h1 svg{width:30px;height:30px}
       <b>Hard</b><span>8×8, always needs a look ahead</span>
       <b>Ultra hard</b><span>10×10, needs the deepest tricks</span>
     </div>
+    <p class="ver" id="verLine"></p>
     <div class="acts"><button class="btn tutbtn" id="rulesTut" type="button">Play the tutorial</button><button class="btn main" id="rulesOk" type="button">Let's play</button></div>
+  </div>
+</div>
+
+<div class="sheet updsheet" id="upd" hidden role="dialog" aria-modal="true" aria-labelledby="updTitle">
+  <div class="card">
+    <h2 id="updTitle">THIS MEANS ITS UPDATED</h2>
+    <p>You're on the newest Catdoku. This only shows once per update.</p>
+    <p class="ver" id="updVer"></p>
+    <div class="acts"><button class="btn main" id="updOk" type="button">OK</button></div>
   </div>
 </div>
 
@@ -1023,6 +1035,32 @@ function start(data) {
   setInterval(tick, 500);
 }
 // Offline play: a service worker keeps every file of the game on the device.
+// Version and screen check line at the bottom of How to play
+const CATDOKU_VERSION = 6;
+(() => {
+  const line = document.getElementById('verLine'); if (!line) return;
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+  document.body.appendChild(probe);
+  const show = () => {
+    const cs = getComputedStyle(probe), n = k => Math.round(parseFloat(cs['padding' + k]) || 0);
+    const app = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+    line.textContent = `Version ${CATDOKU_VERSION} · screen ${innerWidth}×${innerHeight} · edges T${n('Top')} R${n('Right')} B${n('Bottom')} L${n('Left')} · ${app ? 'Home Screen app' : 'browser'}`;
+  };
+  show(); addEventListener('resize', show);
+  // One-time "updated" popup, shown once for each new version
+  const upd = document.getElementById('upd');
+  let seen = null; try { seen = localStorage.getItem('catdoku-seen-version'); } catch (e) {}
+  if (upd && seen !== String(CATDOKU_VERSION)) {
+    const fill = () => { show(); document.getElementById('updVer').textContent = line.textContent; };
+    fill(); setTimeout(fill, 400); upd.hidden = false;
+    document.getElementById('updOk').addEventListener('click', () => {
+      try { localStorage.setItem('catdoku-seen-version', String(CATDOKU_VERSION)); } catch (e) {}
+      upd.hidden = true;
+    });
+  }
+  document.getElementById('rulesBtn')?.addEventListener('click', show);
+})();
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
 }
