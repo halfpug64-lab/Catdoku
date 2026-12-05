@@ -15,9 +15,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE  cozy game, warm and playful but calm enough for long thinking
-   IDEA   a patchwork quilt: each region is a fabric patch, cats nap on it, paw prints say "no cat here"
+   IDEA   a patchwork quilt: each region is a solid fabric patch, cats nap on it, paw prints say "no cat here"
    PICTURE the board itself, stitched patches with drawn cats, filling most of the screen
-   COLOUR warm apricot ground, navy ink and quilt binding, ten bright fabric colours with prints
+   COLOUR warm apricot ground, navy ink and quilt binding, ten bright solid fabric colours
    TYPE   Fredoka for the title and numbers, Nunito for text
    LAYOUT phone: title, levels, board, tools stacked. Wide landscape: board left, panel right */
 :root{color-scheme:light dark;--bg:light-dark(#ffe6d0,#161a2e);--ink:light-dark(#1f2440,#f3f0ea);--soft:light-dark(#6a5a63,#aab0c8);--panel:light-dark(#fffaf5,#232842);--line:light-dark(#f2c9a8,#363d5e);--accent:#e8436f;--gold:#ffc83d;--bind:light-dark(#1f2440,#0b0e1c);--fm:100%;--seam:light-dark(#1f2440,#0b0e1c);--thin:light-dark(rgba(31,36,64,.2),rgba(0,0,0,.35));--spring:cubic-bezier(.3,1.5,.5,1)}
@@ -81,23 +81,23 @@ h1 svg{width:38px;height:38px;flex:none;animation:bob 3s ease-in-out infinite}
 .cell.rip::after{background:radial-gradient(circle,rgba(255,255,255,.75),rgba(255,255,255,0) 70%);animation:rip .55s ease both;animation-delay:var(--rd)}
 @keyframes rip{40%{opacity:1}100%{opacity:0}}
 .cell.hl::after{opacity:1;box-shadow:inset 0 0 0 3px var(--gold);animation:glow 1.2s ease-in-out infinite}
-.cell.hl-out::after{opacity:1;box-shadow:inset 0 0 0 3px #e8436f;background:repeating-linear-gradient(45deg,rgba(232,67,111,.32) 0 5px,transparent 5px 11px);animation:glow 1.2s ease-in-out infinite}
+.cell.hl-out::after{opacity:1;box-shadow:inset 0 0 0 3px #e8436f;background:rgba(232,67,111,.35);animation:glow 1.2s ease-in-out infinite}
 .cell.hl-cell::after{opacity:1;box-shadow:inset 0 0 0 4px var(--gold),inset 0 0 18px rgba(255,200,61,.9);animation:glow .9s ease-in-out infinite}
 .cell.hl-chain::after{opacity:1;border:3px dashed #fff;border-radius:50%;inset:14%}
 @keyframes glow{50%{opacity:.45}}
 .board.won .cell .cat,.board.won .cell .cat.pop{animation:hop .55s ease var(--wd,0ms) 2,nap 1.8s ease-in-out calc(var(--wd,0ms) + 1.2s) infinite alternate}
 @keyframes hop{50%{transform:translateY(-22%) scale(1.08)}}
 @keyframes nap{to{transform:translateY(3%) scale(1.04)}}
-.f0{--fab:#f26b5b;background-image:radial-gradient(circle,rgba(255,255,255,.35) 2px,transparent 2.6px);background-size:12px 12px}
-.f1{--fab:#fcd34d;background-image:linear-gradient(90deg,rgba(255,255,255,.3) 50%,transparent 0),linear-gradient(rgba(255,255,255,.3) 50%,transparent 0);background-size:14px 14px}
-.f2{--fab:#2bb3a3;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.22) 0 3px,transparent 3px 9px)}
-.f3{--fab:#f28dbf;background-image:radial-gradient(circle,rgba(255,255,255,.45) 1.6px,transparent 2.2px);background-size:9px 9px}
-.f4{--fab:#6cc9f0;background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.3) 0 2px,transparent 2px 8px)}
-.f5{--fab:#ff9f43;background-image:radial-gradient(circle at 30% 30%,rgba(31,36,64,.14) 2px,transparent 2.6px);background-size:13px 13px}
-.f6{--fab:#a07be6;background-image:repeating-linear-gradient(-45deg,rgba(255,255,255,.25) 0 2px,transparent 2px 7px)}
-.f7{--fab:#a9785a;background-image:linear-gradient(90deg,rgba(255,255,255,.12) 50%,transparent 0);background-size:10px 10px}
-.f8{--fab:#a3d65c;background-image:radial-gradient(circle,rgba(255,255,255,.4) 2.4px,transparent 3px);background-size:16px 16px}
-.f9{--fab:#4f6ad8;background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.22) 0 3px,transparent 3px 10px)}
+.f0{--fab:#f26b5b}
+.f1{--fab:#fcd34d}
+.f2{--fab:#2bb3a3}
+.f3{--fab:#f28dbf}
+.f4{--fab:#6cc9f0}
+.f5{--fab:#ff9f43}
+.f6{--fab:#a07be6}
+.f7{--fab:#a9785a}
+.f8{--fab:#a3d65c}
+.f9{--fab:#4f6ad8}
 .f7 .paw,.f9 .paw,.f2 .paw,.f6 .paw{fill:#0b0e1c}
 .loading{position:absolute;inset:0;pointer-events:none;display:grid;place-items:center;align-content:center;gap:10px;font:600 18px Fredoka,sans-serif;color:var(--soft);text-align:center}
 .loading svg{width:64px;height:64px;animation:spin 1.1s linear infinite}
