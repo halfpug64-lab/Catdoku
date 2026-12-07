@@ -7,8 +7,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Catdoku">
-<meta name="theme-color" content="#ffe6d0" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#161a2e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f4eaff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1531" media="(prefers-color-scheme: dark)">
 <title>Catdoku</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -22,10 +22,15 @@
 /* VOICE  cozy game, warm and playful but calm enough for long thinking
    IDEA   a patchwork quilt: each region is a solid fabric patch, cats nap on it, paw prints say "no cat here"
    PICTURE the board itself, stitched patches with drawn cats, filling most of the screen
-   COLOUR warm apricot ground, navy ink and quilt binding, ten bright solid fabric colours
+   COLOUR Pride edition: soft lilac ground, navy ink, a six-stripe rainbow binding round the quilt,
+          rainbow title, hearts and trims. The ten fabric colours stay as they were so patches are easy to tell apart
    TYPE   Fredoka for the title and numbers, Nunito for text
    LAYOUT phone: title, levels, board, tools stacked. Wide landscape: board left, panel right */
-:root{color-scheme:light dark;--bg:light-dark(#ffe6d0,#161a2e);--ink:light-dark(#1f2440,#f3f0ea);--soft:light-dark(#6a5a63,#aab0c8);--panel:light-dark(#fffaf5,#232842);--line:light-dark(#f2c9a8,#363d5e);--accent:#e8436f;--gold:#ffc83d;--bind:light-dark(#1f2440,#0b0e1c);--fm:100%;--seam:light-dark(#1f2440,#0b0e1c);--thin:light-dark(rgba(31,36,64,.2),rgba(0,0,0,.35));--spring:cubic-bezier(.3,1.5,.5,1)}
+:root{color-scheme:light dark;--bg:light-dark(#f4eaff,#1b1531);--ink:light-dark(#1f2440,#f3f0ea);--soft:light-dark(#6a5a7c,#b4aecb);--panel:light-dark(#fffbff,#2a2246);--line:light-dark(#dcc8f2,#433a68);--accent:#e8436f;--gold:#ffc83d;--bind:light-dark(#1f2440,#0b0e1c);--fm:100%;--seam:light-dark(#1f2440,#0b0e1c);--thin:light-dark(rgba(31,36,64,.2),rgba(0,0,0,.35));--spring:cubic-bezier(.3,1.5,.5,1);
+--p1:#e40303;--p2:#ff8c00;--p3:#ffed00;--p4:#008026;--p5:#004dff;--p6:#732982;
+--rainbow:linear-gradient(90deg,var(--p1) 0 16.66%,var(--p2) 0 33.33%,var(--p3) 0 50%,var(--p4) 0 66.66%,var(--p5) 0 83.33%,var(--p6) 0);
+--rainbowS:linear-gradient(90deg,var(--p1),var(--p2),var(--p3),var(--p4),var(--p5),var(--p6));
+--t1:light-dark(#d10f0f,#ff6b6b);--t2:light-dark(#e06a00,#ffa94d);--t3:light-dark(#c99700,#ffe14d);--t4:light-dark(#0a8a2e,#5fd27d);--t5:light-dark(#1f56e8,#6f9bff);--t6:light-dark(#7a2a8c,#c88be0);--t7:light-dark(#d6336c,#ff8fbf)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark;--fm:74%}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--fm:74%}}
@@ -39,22 +44,30 @@ button{font:inherit;color:inherit}
 .head{display:flex;align-items:center;gap:4px 10px;justify-content:space-between;flex-wrap:wrap}
 h1{font:700 34px/1.05 Fredoka,ui-rounded,system-ui,sans-serif;letter-spacing:-.02em;margin:0;display:flex;align-items:center;gap:8px}
 h1 svg{width:38px;height:38px;flex:none;animation:bob 3s ease-in-out infinite}
+.rb{display:inline-flex}
+.rb i{font-style:normal;display:inline-block;animation:wave 4s ease-in-out infinite;animation-delay:calc(var(--k) * .12s)}
+.rb i:nth-child(1){color:var(--t1);--k:0}.rb i:nth-child(2){color:var(--t2);--k:1}.rb i:nth-child(3){color:var(--t3);--k:2}.rb i:nth-child(4){color:var(--t4);--k:3}.rb i:nth-child(5){color:var(--t5);--k:4}.rb i:nth-child(6){color:var(--t6);--k:5}.rb i:nth-child(7){color:var(--t7);--k:6}
+@keyframes wave{0%,30%,100%{transform:none}15%{transform:translateY(-3px)}}
+.ribbon{height:6px;border-radius:999px;background:var(--rainbow)}
 @keyframes bob{50%{transform:translateY(-3px) rotate(-4deg)}}
 .stats{display:flex;align-items:center;gap:10px}
 .hearts{display:flex;gap:2px}
-.hearts svg{width:24px;height:24px;fill:var(--accent);transition:fill .3s,opacity .3s}
-.hearts svg.gone{fill:var(--line);opacity:.8}
+.hearts svg{width:24px;height:24px;fill:url(#prideV);transition:fill .3s,opacity .3s;filter:drop-shadow(0 1px 0 rgba(11,14,28,.25))}
+.hearts svg.gone{fill:var(--line);opacity:.8;filter:none}
 .hearts svg.break{animation:heartBreak .7s ease both}
-@keyframes heartBreak{0%{transform:scale(1)}30%{transform:scale(1.5) rotate(-12deg);fill:var(--accent)}60%{transform:scale(.8) rotate(10deg) translateY(4px)}100%{transform:none}}
+@keyframes heartBreak{0%{transform:scale(1)}30%{transform:scale(1.5) rotate(-12deg);fill:url(#prideV)}60%{transform:scale(.8) rotate(10deg) translateY(4px)}100%{transform:none}}
 .clock{font:600 22px/1 Fredoka,ui-rounded,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .levels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .levels button{min-height:50px;border:2px solid var(--line);background:var(--panel);border-radius:12px;padding:4px 2px;font-weight:800;font-size:13px;line-height:1.15;cursor:pointer;display:grid;place-content:center;gap:2px;transition:background .25s,color .25s,border-color .25s,transform .12s}
 .levels button span{font:600 12px/1 Fredoka,sans-serif;color:var(--soft)}
 .levels button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .levels button[aria-pressed=true] span{color:inherit;opacity:.8}
-.levels button.solved::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);margin:0 auto}
+.levels button{border-bottom-width:5px}
+.levels button:nth-child(1){border-bottom-color:var(--p1)}.levels button:nth-child(2){border-bottom-color:var(--p2)}.levels button:nth-child(3){border-bottom-color:var(--p4)}.levels button:nth-child(4){border-bottom-color:var(--p5)}.levels button:nth-child(5){border-bottom-color:var(--p6)}
+.levels button[aria-pressed=true]:nth-child(1){border-bottom-color:var(--p1)}.levels button[aria-pressed=true]:nth-child(2){border-bottom-color:var(--p2)}.levels button[aria-pressed=true]:nth-child(3){border-bottom-color:var(--p4)}.levels button[aria-pressed=true]:nth-child(4){border-bottom-color:var(--p5)}.levels button[aria-pressed=true]:nth-child(5){border-bottom-color:var(--p6)}
+.levels button.solved::after{content:"";width:16px;height:5px;border-radius:999px;background:var(--rainbow);margin:0 auto}
 .stage{grid-area:board;display:grid;place-items:center;position:relative}
-.board{display:grid;border:6px solid var(--bind);border-radius:16px;background:var(--bind);touch-action:none;box-shadow:0 6px 0 color-mix(in oklab,var(--bind) 55%,transparent);position:relative;transition:opacity .2s,transform .25s var(--spring)}
+.board{display:grid;border:4px solid var(--bind);border-radius:14px;background:var(--bind);touch-action:none;box-shadow:0 0 0 2px var(--p6),0 0 0 4px var(--p5),0 0 0 6px var(--p4),0 0 0 8px var(--p3),0 0 0 10px var(--p2),0 0 0 12px var(--p1),0 0 0 14px var(--bind);position:relative;transition:opacity .2s,transform .25s var(--spring)}
 .board.out{opacity:0;transform:scale(.94)}
 .board.shake{animation:boardShake .4s ease}
 @keyframes boardShake{20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
@@ -134,6 +147,9 @@ h1 svg{width:38px;height:38px;flex:none;animation:bob 3s ease-in-out infinite}
 @keyframes msgIn{from{opacity:0;transform:translateY(5px)}}
 .tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .tools button,.btn{min-height:46px;border:2px solid var(--ink);border-radius:12px;background:var(--panel);font-weight:800;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;transition:transform .12s,opacity .2s}
+.tools button{box-shadow:0 4px 0 var(--c,var(--ink))}
+.tools button:nth-child(1){--c:var(--p1)}.tools button:nth-child(2){--c:var(--p2)}.tools button:nth-child(3){--c:var(--p4)}.tools button:nth-child(4){--c:var(--p5)}
+.btn.main{box-shadow:0 4px 0 var(--p6)}
 .tools button:active,.btn:active,.levels button:active{transform:scale(.95)}
 .tools button:disabled{opacity:.4;cursor:default}
 .btn.main{background:var(--ink);color:var(--bg)}
@@ -142,12 +158,12 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .toggle{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;min-height:44px;cursor:pointer}
 .toggle input{appearance:none;width:44px;height:26px;border-radius:999px;background:var(--line);position:relative;margin:0;cursor:pointer;flex:none;transition:background .2s}
 .toggle input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--panel);transition:left .2s var(--spring)}
-.toggle input:checked{background:var(--accent)}
+.toggle input:checked{background:var(--rainbowS)}
 .toggle input:checked::after{left:21px}
 .link{background:none;border:0;font-weight:800;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;padding:0 4px}
 .top{position:relative}
 .top.hinting .levels{display:none}
-.hintbar{position:relative;background:color-mix(in oklab,var(--panel) 94%,transparent);border:3px solid var(--ink);border-radius:18px;padding:12px 40px 12px 14px;box-shadow:0 5px 0 color-mix(in oklab,var(--bind) 35%,transparent);animation:barIn .45s var(--spring) both;transform-origin:50% 0}
+.hintbar{position:relative;background:var(--rainbow) top/100% 6px no-repeat,color-mix(in oklab,var(--panel) 94%,transparent);border:3px solid var(--ink);border-radius:18px;padding:16px 40px 12px 14px;box-shadow:0 5px 0 color-mix(in oklab,var(--bind) 35%,transparent);animation:barIn .45s var(--spring) both;transform-origin:50% 0}
 .hintbar[hidden]{display:none}
 .hintbar.closing{animation:barOut .22s ease-in both}
 @keyframes barIn{from{opacity:0;transform:translateY(-18px) scale(.94)}}
@@ -170,7 +186,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .bot.hinting>:not(.applybar){display:none}
 .sheet{position:fixed;inset:0;background:rgba(11,14,28,.55);display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:10;animation:fadeIn .25s ease both}
 .sheet[hidden],.loading[hidden]{display:none}
-.card{background:var(--panel);border:3px solid var(--ink);border-radius:20px;padding:22px;max-width:460px;width:100%;max-height:100%;overflow:auto;-webkit-user-select:text;user-select:text;animation:rise .45s var(--spring) both}
+.card{background:var(--rainbow) top/100% 9px no-repeat,var(--panel);border:3px solid var(--ink);border-radius:20px;padding:28px 22px 22px;max-width:460px;width:100%;max-height:100%;overflow:auto;-webkit-user-select:text;user-select:text;animation:rise .45s var(--spring) both}
 @keyframes rise{from{opacity:0;transform:translateY(40px) scale(.95)}}
 .card h2{font:700 28px/1.1 Fredoka,sans-serif;margin:0 0 10px;letter-spacing:-.01em}
 .card ol{padding-left:22px;margin:8px 0 12px}
@@ -183,6 +199,8 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .card .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 .card .acts .btn{flex:1 1 120px}
 .wincats{display:flex;gap:4px;margin:2px 0 8px}
+.rbtext{background:var(--rainbowS);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:1px color-mix(in oklab,var(--ink) 30%,transparent)}
+.pride{display:inline-block;font:700 12px/1 Fredoka,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:#fff;background:var(--rainbowS);border-radius:999px;padding:5px 10px 4px;text-shadow:0 1px 1px rgba(11,14,28,.6);margin-bottom:8px}
 .wincats svg{width:44px;height:44px;animation:hop .55s ease infinite alternate}
 .wincats svg:nth-child(2){animation-delay:.1s}.wincats svg:nth-child(3){animation-delay:.2s}.wincats svg:nth-child(4){animation-delay:.3s}.wincats svg:nth-child(5){animation-delay:.4s}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:20;overflow:hidden}
@@ -228,9 +246,10 @@ h1 svg{width:30px;height:30px}
 .tutdots button{width:28px;height:26px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center}
 .tutdots i{width:10px;height:10px;border-radius:50%;background:var(--line);transition:background .2s,transform .25s var(--spring)}
 .tutdots .done i{background:var(--soft)}
+.tutdots button:nth-child(6n+1).done i{background:var(--p1)}.tutdots button:nth-child(6n+2).done i{background:var(--p2)}.tutdots button:nth-child(6n+3).done i{background:var(--p3)}.tutdots button:nth-child(6n+4).done i{background:var(--p4)}.tutdots button:nth-child(6n+5).done i{background:var(--p5)}.tutdots button:nth-child(6n+6).done i{background:var(--p6)}
 .tutdots .cur i{background:var(--accent);transform:scale(1.4)}
-.hintbar.tutbar{padding:10px 14px 12px}
-.tuttag{display:inline-block;font:700 11px/1 Fredoka,sans-serif;text-transform:uppercase;letter-spacing:.08em;background:var(--ink);color:var(--bg);border-radius:999px;padding:4px 9px 3px;margin-bottom:6px}
+.hintbar.tutbar{padding:14px 14px 12px}
+.tuttag{display:inline-block;font:700 11px/1 Fredoka,sans-serif;text-transform:uppercase;letter-spacing:.08em;background:var(--ink);color:var(--bg);box-shadow:0 3px 0 -1px var(--p5),0 3px 0 1px var(--p6);border-radius:999px;padding:4px 9px 3px;margin-bottom:6px}
 .tutacts{display:flex;gap:8px;flex-wrap:wrap}
 .tutacts .btn{flex:1 1 110px}
 .tutacts .apply{flex:2 1 170px}
@@ -279,7 +298,9 @@ h1 svg{width:30px;height:30px}
 <path d="M22 64 L4 61 M22 70 L5 73 M78 64 L96 61 M78 70 L95 73" stroke="#1f2440" stroke-width="2" stroke-linecap="round"/>
 </symbol>
 <symbol id="paw" viewBox="0 0 100 100"><ellipse cx="50" cy="66" rx="20" ry="17"/><circle cx="25" cy="42" r="9"/><circle cx="40" cy="27" r="9"/><circle cx="60" cy="27" r="9"/><circle cx="75" cy="42" r="9"/></symbol>
+<linearGradient id="prideV" x1="0" y1="0" x2="0" y2="1"><stop offset=".1667" stop-color="#e40303"/><stop offset=".1667" stop-color="#ff8c00"/><stop offset=".3333" stop-color="#ff8c00"/><stop offset=".3333" stop-color="#ffed00"/><stop offset=".5" stop-color="#ffed00"/><stop offset=".5" stop-color="#008026"/><stop offset=".6667" stop-color="#008026"/><stop offset=".6667" stop-color="#004dff"/><stop offset=".8333" stop-color="#004dff"/><stop offset=".8333" stop-color="#732982"/></linearGradient>
 <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 3 4.5 6.8 4.5c2.2 0 3.6 1.2 4.4 2.5.8-1.3 2.2-2.5 4.4-2.5 3.8 0 5.8 4.1 4.4 7.3C19.5 16.4 12 21 12 21z"/></symbol>
+<symbol id="heartR" viewBox="0 0 24 24"><path fill="url(#prideV)" d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 3 4.5 6.8 4.5c2.2 0 3.6 1.2 4.4 2.5.8-1.3 2.2-2.5 4.4-2.5 3.8 0 5.8 4.1 4.4 7.3C19.5 16.4 12 21 12 21z"/></symbol>
 </defs>
 </svg>
 
@@ -287,9 +308,10 @@ h1 svg{width:30px;height:30px}
 <div class="app" id="app">
   <div class="top" id="top">
     <div class="head">
-      <h1><svg viewBox="0 0 100 100" style="--fur:#f08a3c;--patch:#ffd2a8;--earin:#ffc2b0" aria-hidden="true"><use href="#cat"/></svg>Catdoku</h1>
+      <h1><svg viewBox="0 0 100 100" style="--fur:#f08a3c;--patch:#ffd2a8;--earin:#ffc2b0" aria-hidden="true"><use href="#cat"/></svg><span class="rb" aria-label="Catdoku"><i>C</i><i>a</i><i>t</i><i>d</i><i>o</i><i>k</i><i>u</i></span></h1>
       <div class="stats"><div class="hearts" id="hearts" aria-label="Lives"></div><span class="clock" id="time">0:00</span></div>
     </div>
+    <div class="ribbon" aria-hidden="true"></div>
     <div class="levels" id="levels" role="group" aria-label="Difficulty"></div>
     <div class="hintbar" id="hintBar" hidden role="status" aria-live="polite">
       <p id="hintText"></p>
@@ -299,7 +321,7 @@ h1 svg{width:30px;height:30px}
   <div class="stage" id="stage">
     <div class="board" id="board" role="grid" aria-label="Catdoku board"></div>
     <svg class="hlayer" id="hlayer" aria-hidden="true"></svg>
-    <div class="loading" id="loading" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="22" fill="#e8436f"/><path d="M14 22c10 4 26 4 36 0M11 34c12 5 30 5 42 0M16 46c10 3 22 3 32 0M26 11c-6 12-6 30 0 42M40 11c4 12 4 30 0 42" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2.5"/><path d="M52 40c6 6 8 12 4 18" fill="none" stroke="#e8436f" stroke-width="3" stroke-linecap="round"/></svg>Stitching a new quilt…</div>
+    <div class="loading" id="loading" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="yarnG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e40303"/><stop offset=".2" stop-color="#ff8c00"/><stop offset=".4" stop-color="#ffed00"/><stop offset=".6" stop-color="#008026"/><stop offset=".8" stop-color="#004dff"/><stop offset="1" stop-color="#732982"/></linearGradient></defs><circle cx="32" cy="32" r="22" fill="url(#yarnG)"/><path d="M14 22c10 4 26 4 36 0M11 34c12 5 30 5 42 0M16 46c10 3 22 3 32 0M26 11c-6 12-6 30 0 42M40 11c4 12 4 30 0 42" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2.5"/><path d="M52 40c6 6 8 12 4 18" fill="none" stroke="#732982" stroke-width="3" stroke-linecap="round"/></svg>Stitching a new rainbow quilt…</div>
   </div>
   <div class="bot" id="bot">
     <div class="status"><span class="count" id="count">0 / 5</span><span class="msg" id="msg"></span></div>
@@ -322,6 +344,7 @@ h1 svg{width:30px;height:30px}
 
 <div class="sheet" id="rules" hidden role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
   <div class="card">
+    <span class="pride">Pride edition</span>
     <h2 id="rulesTitle">How to play</h2>
     <p>The quilt is split into coloured patches. Find a napping spot for one cat per patch.</p>
     <ol>
@@ -349,7 +372,8 @@ h1 svg{width:30px;height:30px}
 <div class="sheet updsheet" id="upd" hidden role="dialog" aria-modal="true" aria-labelledby="updTitle">
   <div class="card">
     <h2 id="updTitle">THIS MEANS ITS UPDATED</h2>
-    <p>You're on the newest Catdoku. This only shows once per update.</p>
+    <span class="pride">Pride edition</span>
+    <p>You're on the newest Catdoku, now in full rainbow. Happy Pride from all the cats! This only shows once per update.</p>
     <p class="ver" id="updVer"></p>
     <div class="acts"><button class="btn main" id="updOk" type="button">OK</button></div>
   </div>
@@ -358,7 +382,7 @@ h1 svg{width:30px;height:30px}
 <div class="sheet" id="win" hidden role="dialog" aria-modal="true" aria-labelledby="winTitle">
   <div class="card">
     <div class="wincats" id="winCats" style="--eo:0;--ec:1"></div>
-    <h2 id="winTitle">All cats napping!</h2>
+    <h2 id="winTitle" class="rbtext">All cats napping!</h2>
     <p id="winText"></p>
     <div class="acts"><button class="btn" id="winLook" type="button">Look at it</button><button class="btn" id="winUp" type="button">Next level</button><button class="btn main" id="winNext" type="button">Next board</button></div>
   </div>
@@ -379,6 +403,7 @@ h1 svg{width:30px;height:30px}
 const E = window.CatdokuEngine;
 const LEVELS = E.LEVELS;
 const LIVES = 3;
+const RING = 15; // rainbow binding drawn outside the board (box-shadow), plus a hair of room
 const DOUBLE_TAP_MS = 320;
 const COATS = [
   { fur: '#f08a3c', patch: '#ffd2a8', earin: '#ffc2b0' },
@@ -393,6 +418,7 @@ const COATS = [
   { fur: '#e9a45c', patch: '#fbf7f2', earin: '#ffc2b0', patch2: '#fbf7f2' }
 ];
 const FAB = ['#f26b5b', '#fcd34d', '#2bb3a3', '#f28dbf', '#6cc9f0', '#ff9f43', '#a07be6', '#a9785a', '#a3d65c', '#4f6ad8'];
+const PRIDE = ['#e40303', '#ff8c00', '#ffed00', '#008026', '#004dff', '#732982'];
 const FABRIC_NAMES = ['coral', 'yellow', 'teal', 'pink', 'sky blue', 'orange', 'purple', 'brown', 'lime', 'blue'];
 // Fabric pairs that look alike; kept apart on neighbouring patches.
 const SIMILAR = new Set(['0-3', '0-5', '1-5', '1-8', '2-4', '2-8', '4-9', '6-9', '3-6', '5-7', '0-7']);
@@ -499,8 +525,8 @@ function buildBoard() {
 function sizeBoard() {
   const g = game(); if (!g) return;
   const w = stage.clientWidth, h = stage.clientHeight;
-  const n = g.p.n, s = Math.max(120, Math.floor(Math.min(w, h, 760) - 12));
-  boardEl.style.width = boardEl.style.height = (Math.floor(s / n) * n + 12) + 'px';
+  const n = g.p.n, s = Math.max(120, Math.floor(Math.min(w, h, 760) - 8 - 2 * RING));
+  boardEl.style.width = boardEl.style.height = (Math.floor(s / n) * n + 8) + 'px';
   if (curView) drawOverlay();
 }
 
@@ -586,7 +612,8 @@ function confetti() {
   for (let k = 0; k < 40; k++) {
     const left = Math.random() * 100, fx = (Math.random() * 120 - 60) + 'px', fr = (Math.random() * 720 - 360) + 'deg';
     const fd = (1.6 + Math.random() * 1.4) + 's', fdl = (Math.random() * .6) + 's';
-    html += `<svg viewBox="0 0 100 100" style="left:${left}%;fill:${FAB[k % 10]};--fx:${fx};--fr:${fr};--fd:${fd};--fdl:${fdl}"><use href="${k % 3 ? '#paw' : '#heart'}"/></svg>`;
+    const heart = k % 3 === 0;
+    html += `<svg viewBox="${heart ? '0 0 24 24' : '0 0 100 100'}" style="left:${left}%;fill:${PRIDE[k % 6]};--fx:${fx};--fr:${fr};--fd:${fd};--fdl:${fdl}"><use href="${heart ? '#heartR' : '#paw'}"/></svg>`;
   }
   box.innerHTML = html;
   document.body.appendChild(box);
@@ -1025,7 +1052,7 @@ function start(data) {
 }
 // Offline play: a service worker keeps every file of the game on the device.
 // Version and screen check line at the bottom of How to play
-const CATDOKU_VERSION = 7;
+const CATDOKU_VERSION = 8;
 (() => {
   const line = document.getElementById('verLine'); if (!line) return;
   const probe = document.createElement('div');
