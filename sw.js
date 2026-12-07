@@ -2,7 +2,7 @@
    requests are answered from that store (pages try the network first), so the game runs with no internet.
    Bump VERSION here and CATDOKU_VERSION in index.html whenever any file changes. The next online
    launch gets the new page, and the "updated" popup shows once for that version. */
-const VERSION = 'catdoku-v6';
+const VERSION = 'catdoku-v7';
 const FILES = [
   './',
   'index.html',
