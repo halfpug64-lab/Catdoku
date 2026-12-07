@@ -227,6 +227,7 @@
       <div class="tutname"><span id="tutStep"></span><h2 id="tutTitle"></h2></div>
       <button class="btn tutskip" id="tutSkip" type="button">Skip</button>
     </div>
+    <div class="ribbon" aria-hidden="true"></div>
     <div class="tutdots" id="tutDots" role="group" aria-label="Lessons"></div>
     <div class="hintbar tutbar" id="tutBar" role="status" aria-live="polite"><span class="tuttag" id="tutTag"></span><p id="tutText"></p></div>
   </div>
@@ -286,8 +287,8 @@
   }
   function size() {
     if (!isOpen) return;
-    const stg = $('tutStage'), s = Math.max(120, Math.floor(Math.min(stg.clientWidth, stg.clientHeight, 560) - 12));
-    board.style.width = board.style.height = (Math.floor(s / N) * N + 12) + 'px';
+    const stg = $('tutStage'), s = Math.max(120, Math.floor(Math.min(stg.clientWidth, stg.clientHeight, 560) - 8 - 30));
+    board.style.width = board.style.height = (Math.floor(s / N) * N + 8) + 'px';
     drawOutlines();
   }
   function render(anim) {
