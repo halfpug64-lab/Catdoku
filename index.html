@@ -337,9 +337,9 @@ h1 svg{width:30px;height:30px}
     <div class="lv">
       <b>Beginner</b><span>5×5, simple steps</span>
       <b>Easy</b><span>6×6, simple steps</span>
-      <b>Medium</b><span>7×7, sometimes needs a look ahead</span>
-      <b>Hard</b><span>8×8, always needs a look ahead</span>
-      <b>Ultra hard</b><span>10×10, needs the deepest tricks</span>
+      <b>Medium</b><span>7×7, sometimes needs a group trick</span>
+      <b>Hard</b><span>8×8, always needs a group trick</span>
+      <b>Ultra hard</b><span>10×10, needs the deepest tricks, including “what if a cat went here” steps</span>
     </div>
     <p class="ver" id="verLine"></p>
     <div class="acts"><button class="btn tutbtn" id="rulesTut" type="button">Play the tutorial</button><button class="btn main" id="rulesOk" type="button">Let's play</button></div>
@@ -784,8 +784,10 @@ function showHint() {
   const g = game(); if (!g || g.done || g.lives <= 0) return;
   // With Auto paws on, squares your cats rule out are already shown, so skip to the next real step.
   const c2 = g.c.slice();
-  let h = E.hint(g.p, c2);
-  while (h && h.type === 'attack' && store.auto) { h.out.forEach(i => { c2[i] = 1; }); h = E.hint(g.p, c2); }
+  // "What if a cat went here" steps are saved for Ultra Hard; other levels get direct reasoning.
+  const hopts = { whatIf: store.level === 'ultra' };
+  let h = E.hint(g.p, c2, hopts);
+  while (h && h.type === 'attack' && store.auto) { h.out.forEach(i => { c2[i] = 1; }); h = E.hint(g.p, c2, hopts); }
   if (!h) return;
   g.h = (g.h || 0) + 1; save();
   clearTimeout(hideTimer);
@@ -1025,7 +1027,7 @@ function start(data) {
 }
 // Offline play: a service worker keeps every file of the game on the device.
 // Version and screen check line at the bottom of How to play
-const CATDOKU_VERSION = 7;
+const CATDOKU_VERSION = 8;
 (() => {
   const line = document.getElementById('verLine'); if (!line) return;
   const probe = document.createElement('div');

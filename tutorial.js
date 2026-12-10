@@ -144,7 +144,7 @@
       }
     },
     {
-      title: 'Squares that block a patch',
+      title: 'Squares that block a patch (Ultra Hard)',
       demo: {
         board: 'b23', start: {},
         beats: [
