@@ -96,7 +96,9 @@ h1 svg{width:38px;height:38px;flex:none;animation:bob 3s ease-in-out infinite}
 @keyframes ring{50%{box-shadow:inset 0 0 0 5px #fff,0 0 0 2px rgba(11,14,28,.55)}}
 .cell .ghost{position:absolute;inset:0;margin:auto;pointer-events:none;z-index:1;animation:ghost 1.4s ease-in-out infinite;animation-delay:var(--ld,0ms)}
 .cell .paw.ghost{width:44%;height:44%;fill:#fff;opacity:.9;filter:drop-shadow(0 1px 0 rgba(11,14,28,.5))}
-.cell .cat.ghost{width:78%;height:78%;opacity:.75}
+.cell .cat.ghost{width:74%;height:74%;opacity:.42;filter:saturate(.35) brightness(1.15)}
+.cell.t-cat::after{box-shadow:none;outline:3px dashed #fff;outline-offset:-5px}
+.cell .paw.ghost.ruled{width:34%;height:34%;opacity:.5;animation:none;fill:#fff;filter:none}
 .cell .cat.ghost.dream{width:56%;height:56%;opacity:.5}
 @keyframes ghost{0%,100%{transform:scale(.9)}50%{transform:scale(1.04)}}
 .hlayer{position:absolute;left:0;top:0;pointer-events:none;z-index:5;overflow:visible;transition:opacity .25s ease}
@@ -698,10 +700,10 @@ function hintView(h) {
         : h.unit.kind === 'region'
         ? `Only one ${tint(p, h.unit.idx)} square is still open, so the ${tint(p, h.unit.idx)} cat must go there.`
         : `${unitHtml(p, h.unit, true)} has only one open square left. Every other square in it is pawed, crossed out or ruled out by a cat, so its cat must go there.`;
-      v.text += `<em>Place a cat on the highlighted square.</em>`;
+      v.text += `<em>Place a cat on the square with the see-through cat.</em>`;
       v.outlines.push(unitOl(h.unit)); v.cat = h.cell; break;
     case 'reveal':
-      v.text = `There's no easy step left from here, so here's the next cat to get you going.<em>Place a cat on the highlighted square.</em>`;
+      v.text = `There's no easy step left from here, so here's the next cat to get you going.<em>Place a cat on the square with the see-through cat.</em>`;
       v.cat = h.cell; break;
     case 'badPaw':
       v.text = `There's a paw print on a square that actually needs a cat. ` + (h.unit ? `If that square stayed empty, the rules would eventually leave ${unitHtml(p, h.unit)} with nowhere for its cat.` : `It's the only spot that fits with the rest of the board.`) + `<em>Remove the highlighted paw.</em>`;
@@ -810,9 +812,18 @@ function showHint() {
   if (v.cat != null) { els[v.cat].style.setProperty('--ld', '250ms'); els[v.cat].classList.add('t-cat'); els[v.cat].insertAdjacentHTML('beforeend', catSvg(fab[g.p.regions[v.cat]], 'ghost')); }
   if (v.bad != null) { els[v.bad].style.setProperty('--ld', '250ms'); els[v.bad].classList.add('t-bad'); }
   v.dream.forEach(i => els[i].insertAdjacentHTML('beforeend', catSvg(fab[g.p.regions[i]], 'ghost dream')));
+  // Blank squares in the spotlight that a placed cat already rules out look open, which makes a
+  // hint like "only one open square left" look wrong. Mark them with faded paws and say so.
+  let text = v.text;
+  if (!store.auto) {
+    const ruled = ruledOut(), skip = new Set([...v.out, ...v.dream, v.cat, v.bad]);
+    const faded = [...lit].filter(i => g.c[i] === 0 && ruled.has(i) && !skip.has(i));
+    faded.forEach(i => els[i].insertAdjacentHTML('beforeend', pawSvg('ghost ruled')));
+    if (faded.length) text = text.replace('<em>', ` Faded paws mark squares your cats already rule out.<em>`);
+  }
   boardEl.classList.add('dim');
   drawOverlay();
-  $('hintText').innerHTML = v.text;
+  $('hintText').innerHTML = text;
   $('hintApply').textContent = 'Apply';
   $('top').classList.add('hinting'); $('bot').classList.add('hinting');
   for (const id of ['hintBar', 'applyBar']) {
@@ -1027,7 +1038,7 @@ function start(data) {
 }
 // Offline play: a service worker keeps every file of the game on the device.
 // Version and screen check line at the bottom of How to play
-const CATDOKU_VERSION = 8;
+const CATDOKU_VERSION = 9;
 (() => {
   const line = document.getElementById('verLine'); if (!line) return;
   const probe = document.createElement('div');
