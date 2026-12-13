@@ -341,7 +341,7 @@ h1 svg{width:30px;height:30px}
       <b>Easy</b><span>6×6, simple steps</span>
       <b>Medium</b><span>7×7, sometimes needs a group trick</span>
       <b>Hard</b><span>8×8, always needs a group trick</span>
-      <b>Ultra hard</b><span>10×10, needs the deepest tricks, including “what if a cat went here” steps</span>
+      <b>Ultra hard</b><span>10×10, needs the deepest group tricks</span>
     </div>
     <p class="ver" id="verLine"></p>
     <div class="acts"><button class="btn tutbtn" id="rulesTut" type="button">Play the tutorial</button><button class="btn main" id="rulesOk" type="button">Let's play</button></div>
@@ -706,8 +706,8 @@ function hintView(h) {
       v.text = `There's no easy step left from here, so here's the next cat to get you going.<em>Place a cat on the square with the see-through cat.</em>`;
       v.cat = h.cell; break;
     case 'badPaw':
-      v.text = `There's a paw print on a square that actually needs a cat. ` + (h.unit ? `If that square stayed empty, the rules would eventually leave ${unitHtml(p, h.unit)} with nowhere for its cat.` : `It's the only spot that fits with the rest of the board.`) + `<em>Remove the highlighted paw.</em>`;
-      if (h.unit) v.outlines.push(unitOl(h.unit)); v.bad = h.cell; break;
+      v.text = `There's a paw print on the square where the ${tint(p, p.regions[h.cell])} cat goes, so it shouldn't be pawed.<em>Remove the highlighted paw.</em>`;
+      v.bad = h.cell; break;
     case 'attack': {
       const r = Math.floor(h.cell / n) + 1, c = h.cell % n + 1;
       v.text = `Your cat in row ${r}, column ${c} rules out ${N === 1 ? '1 more square' : N + ' more squares'}. Each one shares its row, its column or the ${tint(p, p.regions[h.cell])} patch, or touches it.<em>${pawIt}</em>`;
@@ -720,7 +720,7 @@ function hintView(h) {
       v.text = `Every open square in ${L(h.axis, h.line)} is ${tint(p, h.region)}. ${cap(L(h.axis, h.line))} needs a cat, so the ${tint(p, h.region)} cat is in it, and ${tint(p, h.region)} squares outside ${L(h.axis, h.line)} can't have one.<em>${pawIt}</em>`;
       v.outlines.push(lineOl(h.axis, h.line), regOl(h.region, h.focus.concat(h.out), true)); break;
     case 'block':
-      v.text = `${unitHtml(p, h.unit, true)} still needs a cat, and only the outlined squares are left for it. A cat on ${N === 1 ? 'the highlighted square' : 'any highlighted square'} would rule out all of them at once, so ${N === 1 ? 'that square' : 'those squares'} can't have a cat.<em>${pawIt}</em>`;
+      v.text = `${unitHtml(p, h.unit, true)}'s cat has to go on one of the outlined squares. Whichever one it is, it touches or shares a row, column or patch with ${N === 1 ? 'the highlighted square' : 'every highlighted square'}, so ${N === 1 ? 'that square is' : 'those squares are'} ruled out either way.<em>${pawIt}</em>`;
       v.outlines.push(unitOl(h.unit, h.focus)); break;
     case 'patchGroup':
       v.text = `The ${tints(p, h.regions)} patches only have open squares in ${LS(h.axis, h.lines)}. ${cap(word(h.regions.length))} patches need ${word(h.regions.length)} cats, which use up those ${rows(h.axis)}, so other colors in ${LS(h.axis, h.lines)} can't have a cat.<em>${pawIt}</em>`;
@@ -728,9 +728,6 @@ function hintView(h) {
     case 'lineGroup':
       v.text = `${cap(LS(h.axis, h.lines))} only have open squares in the ${tints(p, h.regions)} patches. Those ${word(h.lines.length)} ${rows(h.axis)} need ${word(h.lines.length)} cats, so those patches' cats are all inside them, and their squares outside ${LS(h.axis, h.lines)} can't have one.<em>${pawIt}</em>`;
       v.outlines.push(linesOl(h.axis, h.lines)); break;
-    case 'chain':
-      v.text = `Picture a cat on the highlighted square. It would force cats onto the faded squares, one after another, until ${unitHtml(p, h.unit)} has no open square left. That can't happen, so no cat goes there.<em>Paw the highlighted square.</em>`;
-      v.outlines.push(unitOl(h.unit)); v.dream = h.chain || []; break;
     default:
       v.text = `Here's the next step.`;
   }
@@ -786,10 +783,8 @@ function showHint() {
   const g = game(); if (!g || g.done || g.lives <= 0) return;
   // With Auto paws on, squares your cats rule out are already shown, so skip to the next real step.
   const c2 = g.c.slice();
-  // "What if a cat went here" steps are saved for Ultra Hard; other levels get direct reasoning.
-  const hopts = { whatIf: store.level === 'ultra' };
-  let h = E.hint(g.p, c2, hopts);
-  while (h && h.type === 'attack' && store.auto) { h.out.forEach(i => { c2[i] = 1; }); h = E.hint(g.p, c2, hopts); }
+  let h = E.hint(g.p, c2);
+  while (h && h.type === 'attack' && store.auto) { h.out.forEach(i => { c2[i] = 1; }); h = E.hint(g.p, c2); }
   if (!h) return;
   g.h = (g.h || 0) + 1; save();
   clearTimeout(hideTimer);
@@ -1038,7 +1033,7 @@ function start(data) {
 }
 // Offline play: a service worker keeps every file of the game on the device.
 // Version and screen check line at the bottom of How to play
-const CATDOKU_VERSION = 9;
+const CATDOKU_VERSION = 10;
 (() => {
   const line = document.getElementById('verLine'); if (!line) return;
   const probe = document.createElement('div');
