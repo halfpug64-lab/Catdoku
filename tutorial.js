@@ -144,21 +144,21 @@
       }
     },
     {
-      title: 'Squares that block a patch (Ultra Hard)',
+      title: 'Squares every option rules out',
       demo: {
         board: 'b23', start: {},
         beats: [
           { text: 'The [1] patch needs its cat somewhere in these four squares.', ol: [{ patch: 1 }] },
-          { text: 'Picture a cat on the highlighted square. It would share a row with two [1] squares and touch the other two.', ol: [{ patch: 1 }], ghost: [2], lit: [2] },
-          { text: 'That would leave the [1] patch with nowhere for its cat, so no cat can go there. The square below the patch blocks it the same way.', ol: [{ patch: 1 }], paw: [2, 5] }
+          { text: 'Look at the highlighted square. Two [1] squares share its row and the other two touch it.', ol: [{ patch: 1 }], lit: [2] },
+          { text: 'So wherever the [1] cat ends up, it rules out that square. The square below the patch is the same: every [1] square reaches it.', ol: [{ patch: 1 }], paw: [2, 5] }
         ]
       },
       practice: {
         board: 'b12', start: {}, task: 'paw', target: [8, 17],
-        text: 'The [2] patch needs its cat in one of its four squares.<em>Paw the squares where a cat would rule out every [2] square at once.</em>',
+        text: 'The [2] patch needs its cat in one of its four squares.<em>Paw the squares that every [2] square touches or shares a row or column with.</em>',
         ol: [{ patch: 2 }],
-        wrong: 'A cat there would still leave some [2] square open, so it doesn’t block the patch.',
-        done: 'Exactly. A cat on either of those would leave the [2] patch with no room, so both are out.'
+        wrong: 'Not every [2] square reaches that one, so it could still have a cat.',
+        done: 'Exactly. Wherever the [2] cat goes, it rules out both of those squares.'
       }
     },
     {
@@ -555,10 +555,9 @@
     attack: 'This cat rules out more squares. Paw its row, column, patch and the squares touching it (lessons 2 and 3).',
     patchInLine: 'A patch stuck in one row or column (lesson 5). Paw the highlighted squares.',
     lineInPatch: 'A row or column that’s all one color (lesson 6). Paw the highlighted squares.',
-    block: 'A cat on a highlighted square would leave the outlined squares with no room (lesson 7). Paw them.',
+    block: 'The outlined squares must hold a cat, and every one of them rules out the highlighted squares (lesson 7). Paw them.',
     patchGroup: 'Two patches stuck in two rows or columns (lesson 8). Paw the highlighted squares.',
     lineGroup: 'Two rows or columns that only hold two patches. Paw the highlighted squares.',
-    chain: 'A cat on the highlighted square would lead to a dead end. Paw it.',
     badPaw: 'There’s a paw on a square that needs a cat. Tap it to take the paw off.'
   };
   function showMe() {

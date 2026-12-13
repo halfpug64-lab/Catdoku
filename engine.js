@@ -10,7 +10,7 @@
     { id: 'easy', name: 'Easy', size: 6, tier: 1, freeCat: true },
     { id: 'medium', name: 'Medium', size: 7, tier: 2 },
     { id: 'hard', name: 'Hard', size: 8, tier: 2, needTier: 2 },
-    { id: 'ultra', name: 'Ultra Hard', size: 10, tier: 3, needTier: 3, whatIf: true }
+    { id: 'ultra', name: 'Ultra Hard', size: 10, tier: 3, needTier: 3 }
   ];
 
   function rng(seed) {
@@ -189,13 +189,12 @@
   /* Find the simplest next deduction from a knowledge state.
      cd[i]: a cat could still go here.  ct[i]: a cat is placed here.
      Returns a step object, or null when nothing applies.
-     Tiers: 1 single / attack / one patch in one line; 2 small groups / blockers; 3 bigger groups / chains.
-     Blockers and chains are "what if a cat went here" steps. They are only used when
-     opts.whatIf is not false (Ultra Hard); every other level is solved by direct steps. */
+     Tiers: 1 single / attack / one patch in one line; 2 small groups / shared reach; 3 bigger groups.
+     Every step is direct reasoning about where cats must be. There are no "try a cat and
+     hit a contradiction" steps, so no board ever needs one. */
   function findStep(ctx, cd, ct, opts) {
     const { n, N, units, regCells, reg } = ctx;
     const maxTier = (opts && opts.maxTier) || 3;
-    const whatIf = !opts || opts.whatIf !== false;
     const open = u => u.cells.filter(i => cd[i]);
     const catless = u => !u.cells.some(i => ct[i]);
 
@@ -272,8 +271,8 @@
         if (found) return found;
       }
     }
-    if (!whatIf) return null;
-    // Tier 2: squares whose cat would leave some row, column or patch with nowhere to go.
+    // Tier 2: a row, column or patch must put its cat on one of its open squares. Squares that
+    // every one of those squares rules out (same row, column or patch, or touching) can't have a cat.
     let best = null;
     for (const u of units) {
       if (!catless(u)) continue;
@@ -288,15 +287,6 @@
       if (killers.length && (!best || killers.length > best.out.length)) best = { type: 'block', tier: 2, unit: u, focus: o, out: killers };
     }
     if (best) return best;
-    if (maxTier < 3) return null;
-    // Tier 3: try a cat, follow the forced moves, hit a dead end.
-    for (let i = 0; i < N; i++) {
-      if (!cd[i]) continue;
-      const c2 = cd.slice(), t2 = ct.slice(), forced = [];
-      ctx.place(c2, t2, i);
-      const dead = propagate(ctx, c2, t2, forced);
-      if (dead) return { type: 'chain', tier: 3, cell: i, unit: dead, chain: forced, focus: dead.cells, out: [i] };
-    }
     return null;
   }
 
@@ -305,13 +295,13 @@
     else for (const i of step.out) cd[i] = false;
   }
 
-  function logic(n, reg, maxTier, whatIf) {
+  function logic(n, reg, maxTier) {
     const ctx = context(n, reg);
     const cd = new Array(n * n).fill(true), ct = new Array(n * n).fill(false);
     let tier = 1, steps = 0;
     for (let guard = 0; guard < 600; guard++) {
       if (ct.filter(Boolean).length === n) return { solved: true, tier, steps };
-      const s = findStep(ctx, cd, ct, { maxTier, whatIf });
+      const s = findStep(ctx, cd, ct, { maxTier });
       if (!s) break;
       tier = Math.max(tier, s.tier); steps++;
       applyStep(ctx, cd, ct, s);
@@ -321,8 +311,7 @@
 
   /* Hint for a player's board. cells: 0 empty, 1 paw note, 2 cat (always correct), 3 wrong-guess cross.
      Returns { type, ... } with the squares to highlight and what to change. */
-  function hint(p, cells, opts) {
-    const whatIf = !opts || opts.whatIf !== false;
+  function hint(p, cells) {
     const n = p.n, ctx = context(n, p.regions);
     const sol = new Set(p.solution.map((c, r) => r * n + c));
     const badPaw = cells.findIndex((v, i) => v === 1 && sol.has(i));
@@ -343,7 +332,7 @@
       const out = ctx.HIT[i].filter(j => cells[j] === 0);
       if (out.length && (!attack || out.length > attack.out.length)) attack = { type: 'attack', cell: i, focus: [i], out };
     });
-    const step = findStep(ctx, cd, ct, { maxTier: 3, whatIf });
+    const step = findStep(ctx, cd, ct, { maxTier: 3 });
     if (step && step.type === 'single') return step;
     if (attack) return attack;
     if (step) return step;
@@ -363,7 +352,7 @@
       if (!makeUnique(n, reg, cats, r)) continue;
       // Beginner and Easy always have a one-square patch to start from.
       if (L.freeCat && !reg.some(g0 => reg.filter(x => x === g0).length === 1)) continue;
-      const g = logic(n, reg, L.tier, !!L.whatIf);
+      const g = logic(n, reg, L.tier);
       if (!g.solved) continue;
       const map = new Map();
       for (const g0 of reg) if (!map.has(g0)) map.set(g0, map.size);
