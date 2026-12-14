@@ -128,10 +128,10 @@ h1 svg{width:38px;height:38px;flex:none;animation:bob 3s ease-in-out infinite}
 .loading svg{width:64px;height:64px;animation:spin 1.1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .status{min-height:44px;display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;line-height:1.3}
-.status .count{font:600 15px/1 Fredoka,sans-serif;background:var(--panel);border:2px solid var(--line);border-radius:999px;padding:7px 11px;white-space:nowrap}
+.status .count{font:600 15px/1 Fredoka,sans-serif;background:var(--panel);border:2px solid var(--line);border-radius:999px;padding:7px 11px;white-space:nowrap;flex:none}
 .status .count.bump{animation:bump .4s var(--spring)}
 @keyframes bump{40%{transform:scale(1.25)}}
-.status .msg{animation:msgIn .3s ease both}
+.status .msg{min-width:0;animation:msgIn .3s ease both}
 .status .msg.warn{color:var(--accent)}
 @keyframes msgIn{from{opacity:0;transform:translateY(5px)}}
 .tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
@@ -1040,15 +1040,17 @@ function start(data) {
 }
 // Offline play: a service worker keeps every file of the game on the device.
 // Version and screen check line at the bottom of How to play
-const CATDOKU_VERSION = 11;
+const CATDOKU_VERSION = 12;
 // RELEASE NOTES. Every update adds an entry at the top (newest first), in plain words, and bumps
 // CATDOKU_VERSION above and VERSION in sw.js to the same number. Players see the entries for
 // every version newer than the last one they saw, once.
 const RELEASE_NOTES = [
+  { v: 12, date: 'December 13, 2026', notes: [
+    'Fixed the cat counter (like "0 / 10 cats") running into the "Tap for a paw print" tip on bigger boards.',
+  ] },
   { v: 11, date: 'December 13, 2026', notes: [
     'Hints only use plain cat, color, row and column reasoning now, on every level. No more "if a cat went here, something breaks" hints, Ultra hard included.',
     'Beginner and Easy boards always start with a color that is only one square big, so you get a free cat to start with.',
-    'The Pride theme is gone. Catdoku is back to its original look.',
     'This popup! After each update it tells you the new version and what changed. You can see it again any time from How to play.',
   ] },
 ];
