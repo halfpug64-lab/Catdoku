@@ -1040,18 +1040,21 @@ function start(data) {
 }
 // Offline play: a service worker keeps every file of the game on the device.
 // Version and screen check line at the bottom of How to play
-const CATDOKU_VERSION = 12;
+const CATDOKU_VERSION = 13;
 // RELEASE NOTES. Every update adds an entry at the top (newest first), in plain words, and bumps
-// CATDOKU_VERSION above and VERSION in sw.js to the same number. Players see the entries for
-// every version newer than the last one they saw, once.
+// CATDOKU_VERSION above and VERSION in sw.js to the same number. They never pop up on their own;
+// players read them from the What's new link in How to play.
 const RELEASE_NOTES = [
+  { v: 13, date: 'December 14, 2026', notes: [
+    "No more popup after updates. To see what changed, tap How to play, then What's new.",
+  ] },
   { v: 12, date: 'December 13, 2026', notes: [
     'Fixed the cat counter (like "0 / 10 cats") running into the "Tap for a paw print" tip on bigger boards.',
   ] },
   { v: 11, date: 'December 13, 2026', notes: [
     'Hints only use plain cat, color, row and column reasoning now, on every level. No more "if a cat went here, something breaks" hints, Ultra hard included.',
     'Beginner and Easy boards always start with a color that is only one square big, so you get a free cat to start with.',
-    'This popup! After each update it tells you the new version and what changed. You can see it again any time from How to play.',
+    "A What's new list in How to play that tells you the version and what changed.",
   ] },
 ];
 (() => {
@@ -1068,11 +1071,9 @@ const RELEASE_NOTES = [
   // Release notes popup: shown once for each new version
   const upd = document.getElementById('upd');
   const SEEN = 'catdoku-seen-version';
-  let seen = null, played = false;
-  try { seen = localStorage.getItem(SEEN); played = !!localStorage.getItem(KEY); } catch (e) {}
   const markSeen = () => { try { localStorage.setItem(SEEN, String(CATDOKU_VERSION)); } catch (e) {} };
   const openNotes = (since, manual) => {
-    document.querySelector('#upd .updtag').textContent = manual ? "What's new" : 'Catdoku just updated';
+    document.querySelector('#upd .updtag').textContent = "What's new";
     const list = RELEASE_NOTES.filter(r => r.v > since);
     const box = document.getElementById('updNotes');
     box.className = 'updnotes'; box.textContent = '';
@@ -1087,11 +1088,8 @@ const RELEASE_NOTES = [
   };
   document.getElementById('updOk').addEventListener('click', () => { markSeen(); upd.hidden = true; });
   document.getElementById('rulesNews')?.addEventListener('click', () => openNotes(CATDOKU_VERSION - 1, true));
-  if (seen !== String(CATDOKU_VERSION)) {
-    // Brand new players get the tutorial, not a list of changes
-    if (!played && seen == null) markSeen();
-    else openNotes(Number(seen) || 0);
-  }
+  // Dylan asked (2026-12-15) for no automatic popup after updates. Notes only open from What's new.
+  markSeen();
   document.getElementById('rulesBtn')?.addEventListener('click', show);
 })();
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

@@ -1,9 +1,9 @@
 /* Catdoku offline support. Every file the game needs is stored on install, and
    requests are answered from that store (pages try the network first), so the game runs with no internet.
    Bump VERSION here and CATDOKU_VERSION in index.html whenever any file changes. The next online
-   launch gets the new page, and the release notes popup shows once for that version
-   (add an entry to RELEASE_NOTES in index.html). */
-const VERSION = 'catdoku-v12';
+   launch gets the new page. Also add an entry to RELEASE_NOTES in index.html
+   (shown only from What's new, never as a popup). */
+const VERSION = 'catdoku-v13';
 const FILES = [
   './',
   'index.html',
