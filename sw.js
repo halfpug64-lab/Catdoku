@@ -3,16 +3,16 @@
    Bump VERSION here and CATDOKU_VERSION in index.html whenever any file changes. The next online
    launch gets the new page. Also add an entry to RELEASE_NOTES in index.html
    (shown only from What's new, never as a popup). */
-const VERSION = 'catdoku-v13';
+const VERSION = 'catdoku-v14';
 const FILES = [
   './',
   'index.html',
   'engine.js',
   'tutorial.js',
   'manifest.webmanifest',
-  'icon-180.png',
-  'icon-512.png',
-  'icon-maskable-512.png',
+  'icon2-180.png',
+  'icon2-512.png',
+  'icon2-maskable-512.png',
   'fonts/fredoka-latin.woff2',
   'fonts/nunito-latin.woff2'
 ];
