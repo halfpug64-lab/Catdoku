@@ -222,7 +222,20 @@ h1 svg{width:30px;height:30px}
 /* Tall landscape screens (Duo open, iPad): even side margins, panel starts below the status-bar corner */
 @media (orientation:landscape) and (min-width:600px) and (min-height:500px){
 .app{padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-left,0px));padding-top:max(16px,env(safe-area-inset-top,0px))}
-.top{padding-top:max(0px,calc(env(safe-area-inset-right,0px) * 1.31 - 16px))}
+.tutapp .top{padding-top:max(0px,calc(env(safe-area-inset-right,0px) * 1.31 - 16px))}
+/* Game panel fills the whole height: the title sits beside the clock, the levels start just under it,
+   buttons grow with the screen and the leftover space is shared out so nothing bunches at the bottom */
+.app:not(.tutapp){grid-template-columns:minmax(0,1fr) clamp(250px,26vw,330px);grid-template-rows:auto minmax(0,1fr);align-content:stretch;row-gap:clamp(10px,2.4vh,18px)}
+.app:not(.tutapp) .top{gap:clamp(10px,2vh,16px)}
+.app:not(.tutapp) .head{padding-right:max(0px,calc(env(safe-area-inset-right,0px) - 20px));min-height:max(0px,calc(env(safe-area-inset-right,0px) * 1.31 - 16px - clamp(10px,2vh,16px)));align-content:space-between;row-gap:6px}
+.app:not(.tutapp) .levels{gap:clamp(6px,1.4vh,10px)}
+.app:not(.tutapp) .levels button{min-height:clamp(44px,8.4vh,80px);font-size:clamp(14px,2vh,18px)}
+.app:not(.tutapp) .levels button span{font-size:clamp(13px,1.8vh,16px)}
+.app:not(.tutapp) .bot{align-content:space-between;gap:clamp(10px,2vh,16px)}
+.app:not(.tutapp) .bot.hinting{align-content:start}
+.app:not(.tutapp) .tools{gap:clamp(8px,1.4vh,12px)}
+.app:not(.tutapp) .tools button{min-height:clamp(46px,8.8vh,80px);font-size:clamp(16px,2.3vh,20px)}
+.app:not(.tutapp) .status{font-size:clamp(14px,2vh,17px);line-height:1.3}
 }
 /* Tutorial: same layout as the game, with a lesson header, a banner and a moving tap marker */
 .tut{position:fixed;inset:0;z-index:12;background:var(--bg);animation:fadeIn .25s ease both}
@@ -1040,11 +1053,15 @@ function start(data) {
 }
 // Offline play: a service worker keeps every file of the game on the device.
 // Version and screen check line at the bottom of How to play
-const CATDOKU_VERSION = 14;
+const CATDOKU_VERSION = 15;
 // RELEASE NOTES. Every update adds an entry at the top (newest first), in plain words, and bumps
 // CATDOKU_VERSION above and VERSION in sw.js to the same number. They never pop up on their own;
 // players read them from the What's new link in How to play.
 const RELEASE_NOTES = [
+  { v: 15, date: 'December 14, 2026', notes: [
+    'On the Duo opened sideways and on iPad, the side panel now fills the whole height: the title sits up next to the clock, the buttons are bigger, and the board is a bit bigger too.',
+    'Fixed the "Tap for a paw print" tip getting cut off under the Ultra Hard button.',
+  ] },
   { v: 14, date: 'December 14, 2026', notes: [
     'New Home Screen icon: a little quilt board with four cats on it. Remove Catdoku from your Home Screen and add it again to see it.',
   ] },
