@@ -193,7 +193,7 @@
 
   let ui = null, built = false, opts = {}, isOpen = false;
   let L = 0, phase = 'demo', beat = 0, runTok = 0, busy = false;
-  let st = null, board = null, lastTap = null, help = false, finished = false;
+  let st = null, board = null, pad = null, lastTap = null, help = false, finished = false;
   const $ = id => document.getElementById(id);
   const sleep = ms => new Promise(r => setTimeout(r, ui && ui.reduceMotion ? Math.min(ms, 30) : ms));
 
@@ -252,9 +252,11 @@
     $('tutGo').onclick = onGo;
     $('tutAlt').onclick = onAlt;
     $('tutHelp').onclick = showMe;
-    board.addEventListener('pointerdown', onDown);
-    board.addEventListener('pointerup', onUp);
-    board.addEventListener('dblclick', e => e.preventDefault());
+    // Pointer handlers sit on the stage so taps on the haptic pad (iPhone) still count.
+    pad = ui.hapticPad(board, () => isOpen && phase === 'practice' && !finished);
+    $('tutStage').addEventListener('pointerdown', onDown);
+    $('tutStage').addEventListener('pointerup', onUp);
+    $('tutStage').addEventListener('dblclick', e => e.preventDefault());
     board.addEventListener('click', e => { const c = e.target.closest('.cell'); if (c && e.detail === 0) tap(+c.dataset.i, false); });
     board.addEventListener('keydown', e => {
       const c = e.target.closest('.cell'); if (!c) return;
@@ -406,7 +408,7 @@
   }
   function startDemo() {
     const d = LESSONS[L].demo;
-    phase = 'demo'; beat = 0;
+    phase = 'demo'; beat = 0; if (pad) pad.sync();
     st = startState(boardOf(d.board), d.start);
     buildBoard(st.p); render(false); say('');
     playBeat();
@@ -448,7 +450,7 @@
   function startPractice() {
     runTok++; hideTap();
     const pr = LESSONS[L].practice;
-    phase = 'practice'; help = false; lastTap = null;
+    phase = 'practice'; help = false; lastTap = null; if (pad) pad.sync();
     st = startState(boardOf(pr.board), pr.start);
     clearMarks(); buildBoard(st.p); render(false);
     setBanner('Your turn', fill(pr.text, st.p));
@@ -457,7 +459,7 @@
   }
   function win() {
     const pr = LESSONS[L].practice, lastLesson = L === LESSONS.length - 1;
-    finished = true; help = false; clearMarks();
+    finished = true; help = false; clearMarks(); if (pad) pad.sync();
     setBanner(lastLesson ? 'You’re ready' : 'Well done', fill(pr.done, st.p));
     buttons(LESSONS[L].demo ? 'Watch again' : 'Try again', lastLesson ? 'Start playing' : 'Next lesson', false);
     say('');
@@ -480,14 +482,16 @@
   /* ---------- the player's turn ---------- */
   let down = null;
   function onDown(e) {
-    const c = e.target.closest('.cell');
+    const onPad = e.target === pad.pad;
+    if (!onPad && !board.contains(e.target)) return;
+    const c = ui.cellAt(board, e.clientX, e.clientY);
     if (!c || phase !== 'practice' || finished || e.button > 0) return;
-    e.preventDefault();
+    if (!onPad) e.preventDefault(); // on the pad the tap must stay a normal tap so iOS buzzes
     down = { i: +c.dataset.i, id: e.pointerId };
   }
   function onUp(e) {
     if (!down || e.pointerId !== down.id) return;
-    const c = document.elementFromPoint(e.clientX, e.clientY)?.closest('.cell');
+    const c = ui.cellAt(board, e.clientX, e.clientY);
     const i = down.i; down = null;
     if (!c || +c.dataset.i !== i) return;
     const now = performance.now();
@@ -592,7 +596,7 @@
   function open(o) {
     ui = root.CatdokuUI; opts = o || {};
     build();
-    isOpen = true;
+    isOpen = true; if (pad) pad.sync();
     $('tut').hidden = false;
     $('tutSkip').textContent = opts.first ? 'Skip' : 'Close';
     $('tutSkip').setAttribute('aria-label', opts.first ? 'Skip the tutorial' : 'Close the tutorial');
@@ -602,7 +606,7 @@
   }
   function close() {
     if (!isOpen) return;
-    runTok++; isOpen = false; hideTap();
+    runTok++; isOpen = false; hideTap(); if (pad) pad.sync();
     $('tut').hidden = true;
     document.documentElement.classList.remove('tutopen');
     if (opts.onClose) opts.onClose();
