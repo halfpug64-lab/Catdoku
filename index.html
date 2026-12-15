@@ -11,8 +11,8 @@
 <meta name="theme-color" content="#161a2e" media="(prefers-color-scheme: dark)">
 <title>Catdoku</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" type="image/png" href="icon-180.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon2-180.png">
+<link rel="icon" type="image/png" href="icon2-180.png">
 <link rel="preload" href="fonts/fredoka-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -1040,11 +1040,14 @@ function start(data) {
 }
 // Offline play: a service worker keeps every file of the game on the device.
 // Version and screen check line at the bottom of How to play
-const CATDOKU_VERSION = 13;
+const CATDOKU_VERSION = 14;
 // RELEASE NOTES. Every update adds an entry at the top (newest first), in plain words, and bumps
 // CATDOKU_VERSION above and VERSION in sw.js to the same number. They never pop up on their own;
 // players read them from the What's new link in How to play.
 const RELEASE_NOTES = [
+  { v: 14, date: 'December 14, 2026', notes: [
+    'New Home Screen icon: a little quilt board with four cats on it. Remove Catdoku from your Home Screen and add it again to see it.',
+  ] },
   { v: 13, date: 'December 14, 2026', notes: [
     "No more popup after updates. To see what changed, tap How to play, then What's new.",
   ] },
