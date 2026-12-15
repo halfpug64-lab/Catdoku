@@ -101,6 +101,11 @@ h1 svg{width:38px;height:38px;flex:none;animation:bob 3s ease-in-out infinite}
 .cell .paw.ghost.ruled{width:34%;height:34%;opacity:.5;animation:none;fill:#fff;filter:none}
 .cell .cat.ghost.dream{width:56%;height:56%;opacity:.5}
 @keyframes ghost{0%,100%{transform:scale(.9)}50%{transform:scale(1.04)}}
+/* See-through switches that the finger taps for an iPhone haptic (see hapticPad) */
+.hpad,.hbtn{position:absolute;margin:0;padding:0;border:0;opacity:0;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.hpad{z-index:4;touch-action:none}
+.hbtn{inset:0;width:100%;height:100%;border-radius:inherit}
+.hpad[hidden],.hbtn[hidden],button:disabled>.hbtn{display:none}
 .hlayer{position:absolute;left:0;top:0;pointer-events:none;z-index:5;overflow:visible;transition:opacity .25s ease}
 .hlayer.gone{opacity:0}
 .hlayer .ol{animation:olIn .45s ease both}
@@ -167,7 +172,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .applybar.closing{animation:barDown .2s ease-in both}
 @keyframes barUp{from{opacity:0;transform:translateY(22px)}}
 @keyframes barDown{to{opacity:0;transform:translateY(14px)}}
-.apply{min-height:56px;border:0;border-radius:16px;background:#3fa35b;color:#fff;font:700 22px/1 Fredoka,sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;box-shadow:0 5px 0 #2a7a40;transition:transform .1s,box-shadow .1s}
+.apply{position:relative;min-height:56px;border:0;border-radius:16px;background:#3fa35b;color:#fff;font:700 22px/1 Fredoka,sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;box-shadow:0 5px 0 #2a7a40;transition:transform .1s,box-shadow .1s}
 .apply:active{transform:translateY(4px);box-shadow:0 1px 0 #2a7a40}
 .bot.hinting>:not(.applybar){display:none}
 .sheet{position:fixed;inset:0;background:rgba(11,14,28,.55);display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:10;animation:fadeIn .25s ease both}
@@ -304,7 +309,6 @@ h1 svg{width:30px;height:30px}
 </defs>
 </svg>
 
-<input type="checkbox" switch id="hapticSwitch" tabindex="-1" aria-hidden="true" style="position:fixed;left:-200px;top:0;opacity:0;pointer-events:none"><label for="hapticSwitch" id="hapticLabel" aria-hidden="true" style="position:fixed;left:-200px;top:0;opacity:0;pointer-events:none"></label>
 <div class="app" id="app">
   <div class="top" id="top">
     <div class="head">
@@ -332,7 +336,7 @@ h1 svg{width:30px;height:30px}
     </div>
     <div class="row">
       <label class="toggle" for="auto"><input type="checkbox" id="auto">Auto paws</label>
-      <label class="toggle" for="buzz"><input type="checkbox" id="buzz">Haptics</label>
+      <label class="toggle" for="buzz"><input type="checkbox" switch id="buzz">Haptics</label>
       <button class="link" id="rulesBtn" type="button">How to play</button>
     </div>
     <div class="applybar" id="applyBar" hidden>
@@ -586,6 +590,7 @@ function render(opts) {
   $('undo').disabled = !undoStack.length || over;
   $('hint').disabled = $('clear').disabled = over;
   $('time').textContent = fmt(g.t);
+  syncHaptics();
 }
 
 function ripple(from) {
@@ -682,18 +687,40 @@ function tryCat(i) {
   }
 }
 
-/* Haptics. iOS has no vibrate API for web pages, but toggling a switch-style checkbox
-   gives a light tap, so a hidden one gets clicked. Elsewhere navigator.vibrate is used.
-   Both only work inside a tap or click, never during a drag. */
+/* Haptics. Android and other browsers with navigator.vibrate get buzzed from code.
+   iPhone has no vibrate API: the only tap a web page gets is the one iOS plays when a
+   switch-style checkbox flips. Clicking a hidden switch from code used to set it off, but
+   since iOS 26.5 Safari only plays it when a finger really lands on the switch. So
+   see-through switches sit on top of the boards and the Apply button (hapticPad, hapticBtn),
+   and the player's own tap flips one. That gives one tap per touch: no buzz at the end of a
+   drag, and no double or triple buzz for a wrong guess or a win. */
 const canVibrate = typeof navigator.vibrate === 'function';
+const touchScreen = matchMedia('(pointer: coarse)').matches;
+const hapticPads = [];
 function buzz(kind) {
-  if (!store.buzz) return;
-  const taps = kind === 'wrong' ? 2 : kind === 'win' ? 3 : 1;
-  if (canVibrate) { navigator.vibrate(kind === 'wrong' ? [30, 60, 30] : kind === 'win' ? [20, 50, 20, 50, 40] : kind === 'cat' ? 25 : 10); return; }
-  const lab = $('hapticLabel');
-  lab.click();
-  for (let k = 1; k < taps; k++) setTimeout(() => lab.click(), k * 110);
+  if (!store.buzz || !canVibrate) return;
+  navigator.vibrate(kind === 'wrong' ? [30, 60, 30] : kind === 'win' ? [20, 50, 20, 50, 40] : kind === 'cat' ? 25 : 10);
 }
+const switchHtml = cls => `<input type="checkbox" switch class="${cls}" tabindex="-1" aria-hidden="true">`;
+// A see-through switch the same size and place as the board, just above it. Taps still play:
+// the board's pointer handlers listen on its stage and find the square with cellAt.
+function hapticPad(board, active) {
+  board.insertAdjacentHTML('afterend', switchHtml('hpad'));
+  const pad = board.nextElementSibling;
+  const fit = () => Object.assign(pad.style, { left: board.offsetLeft + 'px', top: board.offsetTop + 'px', width: board.offsetWidth + 'px', height: board.offsetHeight + 'px' });
+  const ro = new ResizeObserver(fit); ro.observe(board); ro.observe(board.parentNode);
+  const h = { pad, fit, active: active || (() => true), sync() { pad.hidden = canVibrate || !touchScreen || !store.buzz || !h.active(); if (!pad.hidden) fit(); } };
+  hapticPads.push(h); h.sync();
+  return h;
+}
+function hapticBtn(btn) {
+  btn.insertAdjacentHTML('beforeend', switchHtml('hbtn'));
+  const sw = btn.lastElementChild;
+  hapticPads.push({ sync() { sw.hidden = canVibrate || !touchScreen || !store.buzz; } });
+}
+const syncHaptics = () => hapticPads.forEach(h => h.sync());
+// The square under a point, even when a haptic pad is lying on top of it.
+const cellAt = (board, x, y) => document.elementsFromPoint(x, y).find(el => el.parentNode === board && el.classList.contains('cell')) || null;
 
 /* Hints: find the simplest logical step, spotlight it on the board and explain it. */
 const tint = (p, g) => { const f = fabrics(p)[g]; return `<b class="tint f${f}">${FABRIC_NAMES[f]}</b>`; };
@@ -839,7 +866,6 @@ function showHint() {
   boardEl.classList.add('dim');
   drawOverlay();
   $('hintText').innerHTML = text;
-  $('hintApply').textContent = 'Apply';
   $('top').classList.add('hinting'); $('bot').classList.add('hinting');
   for (const id of ['hintBar', 'applyBar']) {
     const el = $(id); el.hidden = false; el.classList.remove('closing');
@@ -934,18 +960,23 @@ function tick() {
 }
 
 // Pointer play: tap toggles a paw, a quick double-tap tries a cat, drag paints paws.
-boardEl.addEventListener('pointerdown', e => {
-  const el = e.target.closest('.cell'); const g = game();
+// The handlers sit on the stage so that taps landing on the haptic pad still count.
+const boardPad = hapticPad(boardEl, () => { const g = game(); return !!g && !g.done && g.lives > 0; });
+stage.addEventListener('pointerdown', e => {
+  const onPad = e.target === boardPad.pad;
+  if (!onPad && !boardEl.contains(e.target)) return;
+  const el = cellAt(boardEl, e.clientX, e.clientY); const g = game();
   if (!el || !g || g.done || g.lives <= 0 || e.button > 0) return;
-  e.preventDefault();
+  // On the pad the tap has to stay a normal tap, so iOS goes on to flip the switch and buzz.
+  if (!onPad) e.preventDefault();
   const i = +el.dataset.i;
   drag = { start: i, moved: false, before: g.c.slice(), erase: g.c[i] === 1, id: e.pointerId };
-  try { boardEl.setPointerCapture(e.pointerId); } catch (err) {}
+  if (!onPad) try { boardEl.setPointerCapture(e.pointerId); } catch (err) {}
 });
-boardEl.addEventListener('pointermove', e => {
+stage.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id) return;
-  const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('.cell');
-  if (!el || !boardEl.contains(el)) return;
+  const el = cellAt(boardEl, e.clientX, e.clientY);
+  if (!el) return;
   const g = game(), i = +el.dataset.i;
   if (!drag.moved && i === drag.start) return;
   const paint = j => { if (drag.erase ? g.c[j] === 1 : g.c[j] === 0) g.c[j] = drag.erase ? 0 : 1; };
@@ -975,9 +1006,10 @@ const endDrag = e => {
   if (g.c.some((v, i) => v !== d.before[i])) { pushUndo(d.before); g.note = ''; if (e.type === 'pointerup') buzz('paw'); }
   save(); render();
 };
-boardEl.addEventListener('pointerup', endDrag);
-boardEl.addEventListener('pointercancel', endDrag);
-boardEl.addEventListener('dblclick', e => e.preventDefault());
+stage.addEventListener('pointerup', endDrag);
+stage.addEventListener('pointercancel', endDrag);
+stage.addEventListener('dblclick', e => e.preventDefault());
+hapticBtn($('hintApply'));
 boardEl.addEventListener('click', e => {
   const el = e.target.closest('.cell');
   if (el && e.detail === 0) togglePaw(+el.dataset.i); // keyboard Enter / Space
@@ -1010,12 +1042,12 @@ $('hintApply').onclick = applyHint;
 $('clear').onclick = () => changePaws(g => { g.c = g.c.map(v => v === 1 ? 0 : v); });
 $('new').onclick = () => loadPuzzle(store.level, true);
 $('auto').onchange = e => { store.auto = e.target.checked; save(); render({ stagger: true }); };
-$('buzz').onchange = e => { store.buzz = e.target.checked; save(); buzz('paw'); };
+$('buzz').onchange = e => { store.buzz = e.target.checked; save(); syncHaptics(); buzz('paw'); };
 $('rulesBtn').onclick = () => { $('rules').hidden = false; $('rulesOk').focus(); };
 $('rulesOk').onclick = () => { $('rules').hidden = true; store.seenRules = true; save(); };
 $('rulesTut').onclick = () => { $('rules').hidden = true; openTutorial(); };
 // The tutorial (tutorial.js) borrows the game's drawing helpers.
-window.CatdokuUI = { catSvg, pawSvg, crossSvg, outlinePath, FAB, FABRIC_NAMES, buzz, confetti, reduceMotion };
+window.CatdokuUI = { catSvg, pawSvg, crossSvg, outlinePath, FAB, FABRIC_NAMES, buzz, hapticPad, cellAt, confetti, reduceMotion };
 const tutOpen = () => !!(window.CatdokuTutorial && window.CatdokuTutorial.isOpen());
 function openTutorial() {
   if (!window.CatdokuTutorial) { $('rules').hidden = false; return; }
@@ -1047,17 +1079,22 @@ function start(data) {
   $('auto').checked = !!store.auto;
   if (store.buzz == null) store.buzz = true;
   $('buzz').checked = !!store.buzz;
+  syncHaptics();
   loadPuzzle(store.level);
   if (!store.seenRules) openTutorial();
   setInterval(tick, 500);
 }
 // Offline play: a service worker keeps every file of the game on the device.
 // Version and screen check line at the bottom of How to play
-const CATDOKU_VERSION = 15;
+const CATDOKU_VERSION = 16;
 // RELEASE NOTES. Every update adds an entry at the top (newest first), in plain words, and bumps
 // CATDOKU_VERSION above and VERSION in sw.js to the same number. They never pop up on their own;
 // players read them from the What's new link in How to play.
 const RELEASE_NOTES = [
+  { v: 16, date: 'December 14, 2026', notes: [
+    'Haptics work on iPhone again. iOS 26.5 stopped web pages from buzzing on their own, so now your finger taps a hidden switch over the board and the Apply button, and iOS gives the little tap.',
+    "You get one tap per touch now. A drag doesn't buzz at the end anymore, and a wrong guess or a win buzzes once instead of two or three times. iOS doesn't let web pages do more than that.",
+  ] },
   { v: 15, date: 'December 14, 2026', notes: [
     'On the Duo opened sideways and on iPad, the side panel now fills the whole height: the title sits up next to the clock, the buttons are bigger, and the board is a bit bigger too.',
     'Fixed the "Tap for a paw print" tip getting cut off under the Ultra Hard button.',
