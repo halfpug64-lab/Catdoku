@@ -153,7 +153,8 @@ h1 svg{width:38px;height:38px;flex:none;animation:bob 3s ease-in-out infinite}
 .tools button:disabled{opacity:.4;cursor:default}
 .btn.main{background:var(--ink);color:var(--bg)}
 button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.row{display:flex;align-items:center;justify-content:space-between;gap:0 10px;flex-wrap:wrap}
+.game-links{display:flex;align-items:center;gap:16px;white-space:nowrap;flex:none}
 .toggle{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;min-height:44px;cursor:pointer}
 .toggle input{appearance:none;width:44px;height:26px;border-radius:999px;background:var(--line);position:relative;margin:0;cursor:pointer;flex:none;transition:background .2s}
 .toggle input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--panel);transition:left .2s var(--spring)}
@@ -203,7 +204,6 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .topics button{flex:1;border:2px solid var(--line);border-radius:12px;font-weight:800;background:transparent;min-height:42px;cursor:pointer}
 .topics button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .card .info{display:flex;gap:8px;align-items:center;justify-content:space-between}
-.card .newsbtn{flex:none;margin:0;padding:0}
 .card .info .ver{margin:0}
 .card .btn[hidden]{display:none}
 #rules .acts{margin-top:6px}
@@ -225,7 +225,6 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
   #rules .details{grid-column:2;grid-row:1 / 3}
   #rules .info{grid-column:1;grid-row:3;display:block}
   #rules .ver{font-size:10px;line-height:1.1}
-  #rules .newsbtn{min-height:30px;font-size:13px}
   #rules .acts{grid-column:2;grid-row:3;margin:0}
   #rules p,#rules ol,#rules .lv{margin-block:4px}
   #win .card{max-width:580px}
@@ -288,7 +287,7 @@ h1{font-size:32px}
   #app .tools{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
   #app .tools button{min-height:46px;font-size:14px;padding:0 3px;line-height:1.15}
   #app .status{font-size:14px;min-height:36px}
-  #app .row{gap:4px;flex-wrap:nowrap}
+  #app .row{gap:0 6px}
   #app .toggle,#app .link{font-size:clamp(12px,1.8vw,13px);gap:4px;white-space:nowrap;padding:0}
   #app .toggle input{width:38px;flex:none}
   #app .toggle input:checked::after{transform:translateX(12px)}
@@ -296,6 +295,7 @@ h1{font-size:32px}
   #app .hintbar p{font-size:14px;line-height:1.28}
 }
 @media (orientation:landscape) and (min-width:500px) and (max-height:410px){
+  #app .row .link,#app .row .toggle{min-height:34px}
   #app .levels{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
   #app .levels button{min-height:44px;font-size:12.5px;line-height:1.05;padding:2px}
   #app .levels button span{font-size:11px}
@@ -305,6 +305,7 @@ h1{font-size:32px}
 @media (orientation:landscape) and (min-width:500px) and (max-height:330px){
   #app{row-gap:4px;padding-block:max(4px,env(safe-area-inset-top,0px)) max(6px,env(safe-area-inset-bottom,0px))}
   #app .levels button{min-height:36px;font-size:12px}
+  #app .row .link,#app .row .toggle{min-height:30px}
   #app .status{font-size:12px;min-height:0}
   #app .tools button,#app .link,#app .toggle,#app .apply{min-height:36px}
   #app .hintbar p{font-size:12px}
@@ -322,7 +323,8 @@ h1{font-size:32px}
   .hearts svg{height:18px;width:18px}
   .clock{font-size:18px}
   .status,.tools button,.toggle,.link{font-size:13px}
-  .row,.toggle{gap:4px}
+  .row{gap:0 4px}
+  .toggle{gap:4px}
   .status{min-height:34px}
   .levels button{font-size:12px;padding:2px}
   .hintbar p{font-size:14px;line-height:1.25}
@@ -435,7 +437,10 @@ h1{font-size:32px}
     <div class="row">
       <label class="toggle" for="auto"><input type="checkbox" id="auto">Auto paws</label>
       <label class="toggle" for="buzz"><input type="checkbox" switch id="buzz">Haptics</label>
-      <button class="link" id="rulesBtn" type="button">How to play</button>
+      <div class="game-links">
+        <button class="link" id="rulesBtn" type="button" aria-haspopup="dialog" aria-controls="rules">How to play</button>
+        <button class="link" id="rulesNews" type="button" aria-haspopup="dialog" aria-controls="upd">What's new</button>
+      </div>
     </div>
     <div class="applybar" id="applyBar" hidden>
       <button class="apply" id="hintApply" type="button">Apply</button>
@@ -478,9 +483,7 @@ h1{font-size:32px}
         </div>
       </div>
     </div>
-    <div class="info"><p class="ver" id="verLine"></p>
-      <button class="link newsbtn" id="rulesNews" type="button">What's new</button>
-    </div>
+    <div class="info"><p class="ver" id="verLine"></p></div>
     <div class="acts"><button class="btn tutbtn" id="rulesTut" type="button">Tutorial</button><button class="btn main" id="rulesOk" type="button">Let's play</button></div>
   </div>
 </div>
@@ -1084,7 +1087,7 @@ function queuePrefetch() {
 
 function tick() {
   const now = performance.now(), g = game();
-  if (g && !g.done && g.lives > 0 && !document.hidden && $('rules').hidden && !tutOpen() && lastTick) {
+  if (g && !g.done && g.lives > 0 && !document.hidden && $('rules').hidden && $('upd').hidden && !tutOpen() && lastTick) {
     g.t += now - lastTick;
     $('time').textContent = fmt(g.t);
   }
@@ -1206,6 +1209,10 @@ $('lostRetry').onclick = retryBoard;
 $('lostNew').onclick = () => loadPuzzle(store.level, true);
 document.addEventListener('keydown', e => {
   if (tutOpen()) return;
+  if (!$('upd').hidden) {
+    if (e.key === 'Escape') $('updOk').click();
+    return;
+  }
   if (e.key === 'Escape') { $('rules').hidden = true; $('win').hidden = true; hideHint(); }
   if ((e.metaKey || e.ctrlKey) && e.key === 'z') { e.preventDefault(); $('undo').click(); }
 });
@@ -1230,11 +1237,14 @@ function start(data) {
 }
 // Offline play: a service worker keeps every file of the game on the device.
 // Version and screen check line at the bottom of How to play
-const CATDOKU_VERSION = 19;
+const CATDOKU_VERSION = 20;
 // RELEASE NOTES. Every update adds an entry at the top (newest first), in plain words, and bumps
 // CATDOKU_VERSION above and VERSION in sw.js to the same number. They never pop up on their own;
-// players read them from the What's new link in How to play.
+// players read them from the What's new link next to How to play.
 const RELEASE_NOTES = [
+  { v: 20, date: 'December 16, 2026', notes: [
+    "What's new now sits right next to How to play. The timer pauses while you read.",
+  ] },
   { v: 19, date: 'December 16, 2026', notes: [
     'The quilt fills smoothly from corner to corner. The board and controls fit together on one screen.',
   ] },
@@ -1278,7 +1288,7 @@ const RELEASE_NOTES = [
     line.textContent = `Version ${CATDOKU_VERSION} · screen ${innerWidth}×${innerHeight} · edges T${n('Top')} R${n('Right')} B${n('Bottom')} L${n('Left')} · ${app ? 'Home Screen app' : 'browser'}`;
   };
   show(); addEventListener('resize', show);
-  // Release notes popup: shown once for each new version
+  // Only the main screen's What's new button opens the notes.
   const upd = document.getElementById('upd');
   const SEEN = 'catdoku-seen-version';
   const markSeen = () => { try { localStorage.setItem(SEEN, String(CATDOKU_VERSION)); } catch (e) {} };
@@ -1294,9 +1304,17 @@ const RELEASE_NOTES = [
       box.appendChild(ul);
     });
     document.getElementById('updNum').textContent = CATDOKU_VERSION;
+    $('app').inert = true;
     upd.hidden = false;
+    $('updOk').focus({ preventScroll: true });
   };
-  document.getElementById('updOk').addEventListener('click', () => { markSeen(); upd.hidden = true; });
+  $('updOk').addEventListener('click', () => {
+    markSeen();
+    upd.hidden = true;
+    $('app').inert = false;
+    lastTick = performance.now();
+    $('rulesNews').focus({ preventScroll: true });
+  });
   document.getElementById('rulesNews')?.addEventListener('click', () => openNotes(CATDOKU_VERSION - 1, true));
   // Dylan asked (2026-12-15) for no automatic popup after updates. Notes only open from What's new.
   markSeen();
