@@ -36,6 +36,7 @@ button{font:inherit;color:inherit}
 .app{height:100%;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top" "board" "bot";gap:10px;padding:max(10px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));max-width:820px;margin:0 auto}
 .top{grid-area:top;display:grid;gap:10px}
 .bot{grid-area:bot;display:grid;gap:10px;align-content:start;position:relative}
+#cornerBounds{position:fixed;top:0;left:0;pointer-events:none;visibility:hidden;width:calc(56px + env(safe-area-inset-left,0px));height:calc(56px + env(safe-area-inset-top,0px))}
 .head{display:flex;align-items:center;gap:4px 10px;justify-content:space-between;flex-wrap:wrap}
 h1{font:700 34px/1.05 Fredoka,ui-rounded,system-ui,sans-serif;letter-spacing:-.02em;margin:0;display:flex;align-items:center;gap:8px}
 h1 svg{width:38px;height:38px;flex:none;animation:bob 3s ease-in-out infinite}
@@ -409,6 +410,7 @@ h1{font-size:32px}
 </defs>
 </svg>
 
+<div id="cornerBounds" aria-hidden="true"></div>
 <div class="app" id="app">
   <div class="top" id="top">
     <div class="head">
@@ -1036,6 +1038,7 @@ function applyHint() {
 }
 
 function loadPuzzle(id, fresh) {
+  resetCorner();
   hideHint();
   const want = ++loadToken;
   waiting = false;
@@ -1093,6 +1096,56 @@ function tick() {
   }
   lastTick = now;
 }
+
+// Listen outside the board so the secret never steals a move or an iPhone haptic.
+function inSecretCorner(e) {
+  const g = game();
+  if (!g || g.done ||
+      waiting || boardEl.classList.contains('out') || tutOpen() ||
+      !$('rules').hidden || !$('upd').hidden || !$('win').hidden) return false;
+  if (e.target.closest('button, input, label, .board, .card')) return false;
+  const corner = $('cornerBounds').getBoundingClientRect();
+  return e.clientX >= 0 && e.clientY >= 0 && e.clientX < corner.right && e.clientY < corner.bottom;
+}
+
+function rescueCats() {
+  const g = game(), { n, solution } = g.p;
+  hideHint();
+  $('lost').hidden = true;
+  lastTap = null;
+  undoStack = [];
+  g.lives = LIVES;
+  g.c = g.c.map((v, i) => {
+    if (solution[Math.floor(i / n)] !== i % n) return 1;
+    return v === 2 ? 2 : 0;
+  });
+  // Revealing every safe spot counts as help for the hint-free record.
+  g.h = (g.h || 0) + 1;
+  g.note = 'Surprise! Full hearts. Cats go in the empty spots!';
+  g.warn = false;
+  save(); renderHearts(); render(); buzz('win'); confetti();
+}
+
+let cornerTaps = 0, cornerPress = null;
+function resetCorner() { cornerTaps = 0; cornerPress = null; }
+document.addEventListener('pointerdown', e => {
+  if (cornerPress || !e.isPrimary || e.button !== 0 || !inSecretCorner(e)) return resetCorner();
+  cornerPress = { id: e.pointerId, x: e.clientX, y: e.clientY };
+}, true);
+document.addEventListener('pointermove', e => {
+  const p = cornerPress;
+  if (p && p.id === e.pointerId && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 12) resetCorner();
+}, true);
+document.addEventListener('pointerup', e => {
+  const p = cornerPress;
+  if (!p || p.id !== e.pointerId || !inSecretCorner(e) ||
+      Math.hypot(e.clientX - p.x, e.clientY - p.y) > 12) return resetCorner();
+  cornerPress = null;
+  if (++cornerTaps === 10) { resetCorner(); rescueCats(); }
+}, true);
+document.addEventListener('pointercancel', resetCorner, true);
+document.addEventListener('visibilitychange', resetCorner);
+document.addEventListener('keydown', resetCorner, true);
 
 // Pointer play: tap toggles a paw, a quick double-tap tries a cat, drag paints paws.
 // The handlers sit on the stage so that taps landing on the haptic pad still count.
@@ -1237,11 +1290,14 @@ function start(data) {
 }
 // Offline play: a service worker keeps every file of the game on the device.
 // Version and screen check line at the bottom of How to play
-const CATDOKU_VERSION = 20;
+const CATDOKU_VERSION = 21;
 // RELEASE NOTES. Every update adds an entry at the top (newest first), in plain words, and bumps
 // CATDOKU_VERSION above and VERSION in sw.js to the same number. They never pop up on their own;
 // players read them from the What's new link next to How to play.
 const RELEASE_NOTES = [
+  { v: 21, date: 'December 16, 2026', notes: [
+    'The cats have tucked a little surprise into the game. 🐾',
+  ] },
   { v: 20, date: 'December 16, 2026', notes: [
     "What's new now sits right next to How to play. The timer pauses while you read.",
   ] },
