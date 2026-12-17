@@ -22,7 +22,7 @@
 /* VOICE  cozy game, warm and playful but calm enough for long thinking
    IDEA   a patchwork quilt: each region is a solid fabric patch, cats nap on it, paw prints say "no cat here"
    PICTURE the board itself, stitched patches with drawn cats, filling most of the screen
-   COLOUR warm apricot ground, navy ink and quilt binding, ten bright solid fabric colours
+   COLOUR warm apricot ground, navy ink and quilt binding, twelve bright solid fabric colours
    TYPE   Fredoka for the title and numbers, Nunito for text
    LAYOUT phone: title, levels, board, tools stacked. Wide landscape: board left, panel right */
 :root{color-scheme:light dark;--bg:light-dark(#ffe6d0,#161a2e);--ink:light-dark(#1f2440,#f3f0ea);--soft:light-dark(#6a5a63,#aab0c8);--panel:light-dark(#fffaf5,#232842);--line:light-dark(#f2c9a8,#363d5e);--accent:#e8436f;--gold:#ffc83d;--bind:light-dark(#1f2440,#0b0e1c);--fm:100%;--seam:light-dark(#1f2440,#0b0e1c);--thin:light-dark(rgba(31,36,64,.2),rgba(0,0,0,.35));--spring:cubic-bezier(.3,1.5,.5,1)}
@@ -47,12 +47,13 @@ h1 svg{width:38px;height:38px;flex:none;animation:bob 3s ease-in-out infinite}
 .hearts svg.break{animation:heartBreak .7s ease both}
 @keyframes heartBreak{0%{transform:scale(1)}30%{transform:scale(1.5) rotate(-12deg);fill:var(--accent)}60%{transform:scale(.8) rotate(10deg) translateY(4px)}100%{transform:none}}
 .clock{font:600 22px/1 Fredoka,ui-rounded,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
-.levels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.levels button{min-height:50px;border:2px solid var(--line);background:var(--panel);border-radius:12px;padding:4px 2px;font-weight:800;font-size:13px;line-height:1.15;cursor:pointer;display:grid;place-content:center;gap:2px;transition:background .25s,color .25s,border-color .25s,transform .12s}
+.levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+@media (orientation:portrait) and (min-width:740px){.levels{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.levels button{position:relative;min-height:44px;border:2px solid var(--line);background:var(--panel);border-radius:12px;padding:4px 2px;font-weight:800;font-size:13px;line-height:1.15;cursor:pointer;display:grid;place-content:center;gap:2px;transition:background .25s,color .25s,border-color .25s,transform .12s}
 .levels button span{font:600 12px/1 Fredoka,sans-serif;color:var(--soft)}
 .levels button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .levels button[aria-pressed=true] span{color:inherit;opacity:.8}
-.levels button.solved::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);margin:0 auto}
+.levels button.solved::after{content:"";position:absolute;bottom:6px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--accent);margin:0 auto}
 .stage{grid-area:board;display:grid;place-items:center;position:relative}
 .board{display:grid;border:6px solid var(--bind);border-radius:16px;background:var(--bind);touch-action:none;box-shadow:0 6px 0 color-mix(in oklab,var(--bind) 55%,transparent);position:relative;transition:opacity .2s,transform .25s var(--spring)}
 .board.out{opacity:0;transform:scale(.94)}
@@ -128,6 +129,9 @@ h1 svg{width:38px;height:38px;flex:none;animation:bob 3s ease-in-out infinite}
 .f7{--fab:#a9785a}
 .f8{--fab:#a3d65c}
 .f9{--fab:#4f6ad8}
+.f10{--fab:#a2edd0}
+.f11{--fab:#b02f66}
+.f11 .paw{fill:#fff}
 .f7 .paw,.f9 .paw,.f2 .paw,.f6 .paw{fill:#0b0e1c}
 .loading{position:absolute;inset:0;pointer-events:none;display:grid;place-items:center;align-content:center;gap:10px;font:600 18px Fredoka,sans-serif;color:var(--soft);text-align:center}
 .loading svg{width:64px;height:64px;animation:spin 1.1s linear infinite}
@@ -166,7 +170,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .hintbar .x:active span{transform:scale(.88)}
 .hintbar .x svg{width:14px;height:14px;stroke:var(--accent);stroke-width:4;stroke-linecap:round}
 .tint{border-radius:7px;padding:0 6px;background:var(--fab);color:#1f2440;white-space:nowrap;box-shadow:inset 0 -2px 0 rgba(11,14,28,.25)}
-.tint.f9{color:#fff}
+.tint.f9,.tint.f11{color:#fff}
 .applybar{display:grid;gap:8px;animation:barUp .45s var(--spring) both}
 .applybar[hidden]{display:none}
 .applybar.closing{animation:barDown .2s ease-in both}
@@ -206,7 +210,6 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .top{align-content:start}
 .bot{overflow:auto}
 .levels{grid-template-columns:repeat(2,minmax(0,1fr))}
-.levels button:last-child{grid-column:span 2}
 .levels button{min-height:44px}
 .tools{grid-template-columns:repeat(2,minmax(0,1fr))}
 h1{font-size:32px}
@@ -365,7 +368,8 @@ h1 svg{width:30px;height:30px}
       <b>Easy</b><span>6×6, simple steps</span>
       <b>Medium</b><span>7×7, sometimes needs a group trick</span>
       <b>Hard</b><span>8×8, always needs a group trick</span>
-      <b>Ultra hard</b><span>10×10, needs the deepest group tricks</span>
+      <b>Ultra Hard</b><span>10×10, advanced group tricks</span>
+      <b>Ultra Ultra Hard</b><span>12×12, no one-square patches. Look for groups of three or more patches or lines.</span>
     </div>
     <p class="ver" id="verLine"></p>
     <button class="link newsbtn" id="rulesNews" type="button">What's new</button>
@@ -417,19 +421,22 @@ const COATS = [
   { fur: '#f3d59c', patch: '#fff1d2', earin: '#ffc2b0' },
   { fur: '#fbf7f2', patch: '#9aa0b4', earin: '#ffc2c8' },
   { fur: '#5b5f73', patch: '#3a3245', earin: '#c58aa5' },
-  { fur: '#e9a45c', patch: '#fbf7f2', earin: '#ffc2b0', patch2: '#fbf7f2' }
+  { fur: '#e9a45c', patch: '#fbf7f2', earin: '#ffc2b0', patch2: '#fbf7f2' },
+  { fur: '#fcf0dc', patch: '#53465c', earin: '#f7a3b2', patch2: '#de9048' },
+  { fur: '#584138', patch: '#f4d3a3', earin: '#da9189', patch2: '#fff2e2' }
 ];
-const FAB = ['#f26b5b', '#fcd34d', '#2bb3a3', '#f28dbf', '#6cc9f0', '#ff9f43', '#a07be6', '#a9785a', '#a3d65c', '#4f6ad8'];
-const FABRIC_NAMES = ['coral', 'yellow', 'teal', 'pink', 'sky blue', 'orange', 'purple', 'brown', 'lime', 'blue'];
+const FAB = ['#f26b5b', '#fcd34d', '#2bb3a3', '#f28dbf', '#6cc9f0', '#ff9f43', '#a07be6', '#a9785a', '#a3d65c', '#4f6ad8', '#a2edd0', '#b02f66'];
+const FABRIC_NAMES = ['coral', 'yellow', 'teal', 'pink', 'sky blue', 'orange', 'purple', 'brown', 'lime', 'blue', 'mint', 'berry'];
 // Fabric pairs that look alike; kept apart on neighbouring patches.
-const SIMILAR = new Set(['0-3', '0-5', '1-5', '1-8', '2-4', '2-8', '4-9', '6-9', '3-6', '5-7', '0-7']);
+const SIMILAR = new Set(['0-3', '0-5', '1-5', '1-8', '2-4', '2-8', '4-9', '6-9', '3-6', '5-7', '0-7', '2-10', '4-10', '8-10', '0-11', '3-11', '7-11']);
 const KEY = 'catdoku.v2';
 const $ = id => document.getElementById(id);
 const boardEl = $('board'), stage = $('stage');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let store = { level: 'beginner', games: {}, best: {}, wins: {}, auto: false, buzz: true, seenRules: false };
-let undoStack = [], drag = null, lastTap = null, prefetch = {}, lastTick = 0, fabCache = {}, curHint = null;
+let undoStack = [], drag = null, lastTap = null, prefetch = {}, lastTick = 0, curHint = null;
+const fabCache = new WeakMap();
 
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
 const game = () => store.games[store.level];
@@ -441,12 +448,12 @@ const crossSvg = () => `<svg class="cross" viewBox="0 0 100 100" aria-hidden="tr
 const plural = (k, one, many) => k === 1 ? one : many;
 const listJoin = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
-const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const word = k => WORDS[k] || String(k);
 
 // Give each patch a fabric, keeping look-alike colours off neighbouring patches.
 function fabrics(p) {
-  if (fabCache[p.seed]) return fabCache[p.seed];
+  if (fabCache.has(p)) return fabCache.get(p);
   const n = p.n, adj = [...Array(n)].map(() => new Set());
   for (let i = 0; i < n * n; i++) {
     const r = Math.floor(i / n), c = i % n;
@@ -454,8 +461,9 @@ function fabrics(p) {
     if (r < n - 1 && p.regions[i + n] !== p.regions[i]) { adj[p.regions[i]].add(p.regions[i + n]); adj[p.regions[i + n]].add(p.regions[i]); }
   }
   let s = p.seed % 2147483647 || 7;
-  const order = [...Array(10).keys()];
-  for (let i = 9; i > 0; i--) { s = s * 16807 % 2147483647; const j = s % (i + 1); [order[i], order[j]] = [order[j], order[i]]; }
+  // Keep the original shuffle for saved boards so their colors stay the same.
+  const order = [...Array(n <= 10 ? 10 : FAB.length).keys()];
+  for (let i = order.length - 1; i > 0; i--) { s = s * 16807 % 2147483647; const j = s % (i + 1); [order[i], order[j]] = [order[j], order[i]]; }
   const out = new Array(n).fill(-1), used = new Set();
   const regs = [...Array(n).keys()].sort((a, b) => adj[b].size - adj[a].size);
   for (const g of regs) {
@@ -468,7 +476,8 @@ function fabrics(p) {
     }
     out[g] = best; used.add(best);
   }
-  return (fabCache[p.seed] = out);
+  fabCache.set(p, out);
+  return out;
 }
 const patchName = (p, g) => `the ${FABRIC_NAMES[fabrics(p)[g]]} patch`;
 const lineName = (axis, l) => (axis === 0 ? 'row ' : 'column ') + (l + 1);
@@ -614,7 +623,7 @@ function confetti() {
   for (let k = 0; k < 40; k++) {
     const left = Math.random() * 100, fx = (Math.random() * 120 - 60) + 'px', fr = (Math.random() * 720 - 360) + 'deg';
     const fd = (1.6 + Math.random() * 1.4) + 's', fdl = (Math.random() * .6) + 's';
-    html += `<svg viewBox="0 0 100 100" style="left:${left}%;fill:${FAB[k % 10]};--fx:${fx};--fr:${fr};--fd:${fd};--fdl:${fdl}"><use href="${k % 3 ? '#paw' : '#heart'}"/></svg>`;
+    html += `<svg viewBox="0 0 100 100" style="left:${left}%;fill:${FAB[k % FAB.length]};--fx:${fx};--fr:${fr};--fd:${fd};--fdl:${fdl}"><use href="${k % 3 ? '#paw' : '#heart'}"/></svg>`;
   }
   box.innerHTML = html;
   document.body.appendChild(box);
@@ -828,7 +837,7 @@ function drawOverlay() {
 }
 
 function showHint() {
-  const g = game(); if (!g || g.done || g.lives <= 0) return;
+  const g = game(); if (!g || g.done || g.lives <= 0 || boardEl.classList.contains('out')) return;
   // With Auto paws on, squares your cats rule out are already shown, so skip to the next real step.
   const c2 = g.c.slice();
   let h = E.hint(g.p, c2);
@@ -916,10 +925,13 @@ function applyHint() {
 
 function loadPuzzle(id, fresh) {
   hideHint();
+  const want = ++loadToken;
+  waiting = false;
+  $('loading').hidden = true;
   store.level = id; renderLevels();
   $('win').hidden = $('lost').hidden = true;
   undoStack = []; lastTap = null;
-  const show = () => { buildBoard(); render({ still: true }); renderHearts(); save(); queuePrefetch(); boardEl.classList.remove('out'); };
+  const show = () => { if (want !== loadToken) return; buildBoard(); render({ still: true }); renderHearts(); save(); queuePrefetch(); boardEl.classList.remove('out'); };
   boardEl.classList.add('out');
   if (store.games[id] && !fresh) { setTimeout(show, 160); return; }
   const use = p => {
@@ -927,8 +939,11 @@ function loadPuzzle(id, fresh) {
     $('loading').hidden = true;
     show();
   };
-  if (prefetch[id]) { const p = prefetch[id]; delete prefetch[id]; setTimeout(() => use(p), 160); return; }
-  const want = ++loadToken;
+  if (prefetch[id]) {
+    const p = prefetch[id]; delete prefetch[id];
+    setTimeout(() => { if (want === loadToken) use(p); }, 160);
+    return;
+  }
   setTimeout(() => { if (want === loadToken && waiting) $('loading').hidden = false; }, 200);
   waiting = true;
   requestPuzzle(id).then(p => { if (want === loadToken && store.level === id) { waiting = false; use(p); } else prefetch[id] = p; });
@@ -1087,11 +1102,14 @@ function start(data) {
 }
 // Offline play: a service worker keeps every file of the game on the device.
 // Version and screen check line at the bottom of How to play
-const CATDOKU_VERSION = 17;
+const CATDOKU_VERSION = 18;
 // RELEASE NOTES. Every update adds an entry at the top (newest first), in plain words, and bumps
 // CATDOKU_VERSION above and VERSION in sw.js to the same number. They never pop up on their own;
 // players read them from the What's new link in How to play.
 const RELEASE_NOTES = [
+  { v: 18, date: 'December 16, 2026', notes: [
+    'Meet Ultra Ultra Hard! Find 12 cats on a 12×12 quilt with two new colors, mint and berry. Every patch has at least two squares, so no cat gets a free spot.',
+  ] },
   { v: 17, date: 'December 15, 2026', notes: [
     'The Skip button in the tutorial is bigger now, so it\'s easier to tap.',
   ] },
