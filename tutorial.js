@@ -262,7 +262,7 @@
       const c = e.target.closest('.cell'); if (!c) return;
       const i = +c.dataset.i, r = Math.floor(i / N), k = i % N;
       const mv = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
-      if (mv) { e.preventDefault(); board.children[Math.min(N - 1, Math.max(0, r + mv[0])) * N + Math.min(N - 1, Math.max(0, k + mv[1]))].focus(); }
+      if (mv) { e.preventDefault(); board.children[Math.min(N - 1, Math.max(0, r + mv[0])) * N + Math.min(N - 1, Math.max(0, k + mv[1]))].focus({ preventScroll: true }); }
       else if (e.key === 'c') { e.preventDefault(); tap(i, true); }
     });
     el.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
@@ -280,15 +280,14 @@
       if (c > 0 && diff(i - 1)) sh.push('inset 2px 0 0 var(--seam)');
       if (r > 0 && diff(i - N)) sh.push('inset 0 2px 0 var(--seam)');
       const corner = i === 0 ? ' ctl' : i === N - 1 ? ' ctr' : i === N * (N - 1) ? ' cbl' : i === N * N - 1 ? ' cbr' : '';
-      html += `<button type="button" class="cell f${p.fab[reg]}${corner} enter" data-i="${i}" data-s="" role="gridcell" style="--d:${(r + c) * 28}ms;box-shadow:${sh.filter(Boolean).join(',') || 'none'}" aria-label="row ${r + 1}, column ${c + 1}, ${ui.FABRIC_NAMES[p.fab[reg]]} patch"></button>`;
+      html += `<button type="button" class="cell f${p.fab[reg]}${corner}" data-i="${i}" data-s="" role="gridcell" style="--d:${ui.revealDelay(r, c, N)}ms;box-shadow:${sh.filter(Boolean).join(',') || 'none'}" aria-label="row ${r + 1}, column ${c + 1}, ${ui.FABRIC_NAMES[p.fab[reg]]} patch"></button>`;
     }
     board.innerHTML = html;
-    setTimeout(() => [...board.children].forEach(el => el.classList.remove('enter')), 2 * N * 28 + 600);
     size();
   }
   function size() {
     if (!isOpen) return;
-    const stg = $('tutStage'), s = Math.max(120, Math.floor(Math.min(stg.clientWidth, stg.clientHeight, 560) - 12));
+    const stg = $('tutStage'), s = Math.max(N, Math.floor(Math.min(stg.clientWidth, stg.clientHeight, 560) - 12));
     board.style.width = board.style.height = (Math.floor(s / N) * N + 12) + 'px';
     drawOutlines();
   }

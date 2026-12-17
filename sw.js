@@ -3,7 +3,7 @@
    Bump VERSION here and CATDOKU_VERSION in index.html whenever any file changes. The next online
    launch gets the new page. Also add an entry to RELEASE_NOTES in index.html
    (shown only from What's new, never as a popup). */
-const VERSION = 'catdoku-v18';
+const VERSION = 'catdoku-v19';
 const FILES = [
   './',
   'index.html',

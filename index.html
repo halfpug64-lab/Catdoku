@@ -30,7 +30,7 @@
 :root[data-theme=dark]{color-scheme:dark;--fm:74%}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--fm:74%}}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0;background:var(--bg);touch-action:manipulation}
+html,body{height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none;margin:0;background:var(--bg);touch-action:manipulation}
 body{color:var(--ink);font:16px/1.5 Nunito,ui-rounded,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 button{font:inherit;color:inherit}
 .app{height:100%;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top" "board" "bot";gap:10px;padding:max(10px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));max-width:820px;margin:0 auto}
@@ -54,16 +54,20 @@ h1 svg{width:38px;height:38px;flex:none;animation:bob 3s ease-in-out infinite}
 .levels button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .levels button[aria-pressed=true] span{color:inherit;opacity:.8}
 .levels button.solved::after{content:"";position:absolute;bottom:6px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--accent);margin:0 auto}
-.stage{grid-area:board;display:grid;place-items:center;position:relative}
-.board{display:grid;border:6px solid var(--bind);border-radius:16px;background:var(--bind);touch-action:none;box-shadow:0 6px 0 color-mix(in oklab,var(--bind) 55%,transparent);position:relative;transition:opacity .2s,transform .25s var(--spring)}
-.board.out{opacity:0;transform:scale(.94)}
+.stage{grid-area:board;min-height:0;display:grid;grid-template: minmax(0,1fr) / minmax(0,1fr);place-items:center;position:relative}
+.board{display:grid;border:6px solid var(--bind);border-radius:16px;background:var(--bind);touch-action:none;box-shadow:0 6px 0 color-mix(in oklab,var(--bind) 55%,transparent);position:relative;}
+.board:empty{visibility:hidden}
+.board.out{opacity:0;transition:opacity .14s ease-out;pointer-events:none}
 .board.shake{animation:boardShake .4s ease}
 @keyframes boardShake{20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
 .cell{appearance:none;border:0;padding:0;margin:0;position:relative;cursor:pointer;background-color:color-mix(in oklab,var(--fab) var(--fm),#0b0e1c);display:grid;place-items:center;outline-offset:-4px;transition:filter .35s ease}
 .cell.ctl{border-top-left-radius:10px}.cell.ctr{border-top-right-radius:10px}.cell.cbl{border-bottom-left-radius:10px}.cell.cbr{border-bottom-right-radius:10px}
 .cell>svg{grid-area:1/1;pointer-events:none;position:relative;z-index:1}
-.cell.enter{animation:cellIn .5s var(--spring) both;animation-delay:var(--d)}
-@keyframes cellIn{from{opacity:0;transform:scale(.4) rotate(-8deg)}}
+/* Keep the grid and touch targets still while color washes across the quilt. */
+@media (prefers-reduced-motion:no-preference){
+  .cell::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--panel);opacity:0;pointer-events:none;animation:unveil .24s ease-out var(--d,0ms) backwards}
+  @keyframes unveil{from{opacity:.78}to{opacity:0}}
+}
 .cell:focus-visible{outline:3px solid var(--accent);z-index:3}
 .cell .cat{width:80%;height:80%;transform-origin:50% 85%}
 .cell .cat.pop{animation:catIn .6s var(--spring) both}
@@ -181,7 +185,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .bot.hinting>:not(.applybar){display:none}
 .sheet{position:fixed;inset:0;background:rgba(11,14,28,.55);display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:10;animation:fadeIn .25s ease both}
 .sheet[hidden],.loading[hidden]{display:none}
-.card{background:var(--panel);border:3px solid var(--ink);border-radius:20px;padding:22px;max-width:460px;width:100%;max-height:100%;overflow:auto;-webkit-user-select:text;user-select:text;animation:rise .45s var(--spring) both}
+.card{background:var(--panel);border:3px solid var(--ink);border-radius:20px;padding:22px;max-width:460px;width:100%;max-height:100%;-webkit-user-select:text;user-select:text;animation:rise .45s var(--spring) both}
 @keyframes rise{from{opacity:0;transform:translateY(40px) scale(.95)}}
 .card h2{font:700 28px/1.1 Fredoka,sans-serif;margin:0 0 10px;letter-spacing:-.01em}
 .card ol{padding-left:22px;margin:8px 0 12px}
@@ -195,7 +199,38 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .updnotes ul{padding-left:22px;margin:6px 0 4px}
 .updnotes li{margin:7px 0;animation:rise .45s var(--spring) both}
 .updnotes li::marker{color:var(--accent)}
-.card .newsbtn{display:block;margin:12px 0 0;padding:0}
+.topics{display:flex;gap:6px;margin-bottom:12px}
+.topics button{flex:1;border:2px solid var(--line);border-radius:12px;font-weight:800;background:transparent;min-height:42px;cursor:pointer}
+.topics button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.card .info{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.card .newsbtn{flex:none;margin:0;padding:0}
+.card .info .ver{margin:0}
+.card .btn[hidden]{display:none}
+#rules .acts{margin-top:6px}
+#rules .btn{flex:1}
+@media (max-height:650px), (max-width:365px){
+  .sheet{padding-block:max(8px,env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-bottom,0px))}
+  .sheet .card{padding:12px;font-size:14px;line-height:1.25}
+  .sheet .card h2{font-size:23px;margin-bottom:6px}
+  .sheet .card .lv{font-size:13px;gap:4px 8px}
+  .sheet .card .acts{margin-top:6px}
+  .topics{margin-bottom:6px}
+  .sheet .card .btn{font-size:14px;line-height:1.15}
+}
+@media (orientation:landscape) and (min-width:500px) and (max-height:520px){
+  #rules .card{max-width:730px;display:grid;grid-template-columns:minmax(142px,30%) minmax(0,1fr);gap:6px 16px;align-items:center}
+  #rulesTitle{grid-column:1;margin:0}
+  #rules .topics{grid-column:1;grid-row:2;flex-direction:column;margin:0;gap:4px}
+  #rules .topics button{min-height:36px}
+  #rules .details{grid-column:2;grid-row:1 / 3}
+  #rules .info{grid-column:1;grid-row:3;display:block}
+  #rules .ver{font-size:10px;line-height:1.1}
+  #rules .newsbtn{min-height:30px;font-size:13px}
+  #rules .acts{grid-column:2;grid-row:3;margin:0}
+  #rules p,#rules ol,#rules .lv{margin-block:4px}
+  #win .card{max-width:580px}
+  .card .wincats svg{height:30px;width:30px}
+}
 .card .ver{font:600 12px/1.4 Fredoka,sans-serif;color:var(--soft);margin:10px 0 0}
 .card .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 .card .acts .btn{flex:1 1 120px}
@@ -205,35 +240,25 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:20;overflow:hidden}
 .confetti svg{position:absolute;top:-40px;width:26px;height:26px;animation:fall var(--fd) cubic-bezier(.3,.2,.6,1) var(--fdl) both}
 @keyframes fall{to{transform:translate(var(--fx),110vh) rotate(var(--fr))}}
-@media (orientation:landscape) and (min-width:600px){
-.app{max-width:1100px;grid-template-columns:minmax(0,1fr) minmax(230px,280px);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"board top" "board bot";column-gap:22px;align-content:center}
+@media (orientation:landscape) and (min-width:500px){
+.app{max-width:1100px;grid-template-columns:minmax(0,1fr) clamp(265px,38vw,340px);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"board top" "board bot";column-gap:22px;align-content:center}
 .top{align-content:start}
-.bot{overflow:auto}
+.bot{min-height:0}
 .levels{grid-template-columns:repeat(2,minmax(0,1fr))}
-.levels button{min-height:44px}
 .tools{grid-template-columns:repeat(2,minmax(0,1fr))}
 h1{font-size:32px}
 .stats{flex:1 0 100%;justify-content:space-between}
 }
-@media (orientation:landscape) and (min-width:600px) and (max-height:499px){
-.tools{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.tools button{font-size:14px;padding:0 4px}
-.status{min-height:36px}
-.head{flex-wrap:nowrap}
-.stats{flex:none}
-h1{font-size:26px}
-h1 svg{width:30px;height:30px}
-.hearts svg{width:20px;height:20px}
-.hintbar p{font-size:14px}
+@media (orientation:landscape) and (min-width:500px) and (max-height:499px){
 .apply{min-height:46px;font-size:19px}
 }
 /* Tall landscape screens (Duo open, iPad): even side margins, panel starts below the status-bar corner */
-@media (orientation:landscape) and (min-width:600px) and (min-height:500px){
+@media (orientation:landscape) and (min-width:500px) and (min-height:500px){
 .app{padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-left,0px));padding-top:max(16px,env(safe-area-inset-top,0px))}
 .tutapp .top{padding-top:max(0px,calc(env(safe-area-inset-right,0px) * 1.31 - 16px))}
 /* Game panel fills the whole height: the title sits beside the clock, the levels start just under it,
    buttons grow with the screen and the leftover space is shared out so nothing bunches at the bottom */
-.app:not(.tutapp){grid-template-columns:minmax(0,1fr) clamp(250px,26vw,330px);grid-template-rows:auto minmax(0,1fr);align-content:stretch;row-gap:clamp(10px,2.4vh,18px)}
+.app:not(.tutapp){grid-template-columns:minmax(0,1fr) clamp(286px,30vw,340px);grid-template-rows:auto minmax(0,1fr);align-content:stretch;row-gap:clamp(10px,2.4vh,18px)}
 .app:not(.tutapp) .top{gap:clamp(10px,2vh,16px)}
 .app:not(.tutapp) .head{padding-right:max(0px,calc(env(safe-area-inset-right,0px) - 20px));min-height:max(0px,calc(env(safe-area-inset-right,0px) * 1.31 - 16px - clamp(10px,2vh,16px)));align-content:space-between;row-gap:6px}
 .app:not(.tutapp) .levels{gap:clamp(6px,1.4vh,10px)}
@@ -244,6 +269,63 @@ h1 svg{width:30px;height:30px}
 .app:not(.tutapp) .tools{gap:clamp(8px,1.4vh,12px)}
 .app:not(.tutapp) .tools button{min-height:clamp(46px,8.8vh,80px);font-size:clamp(16px,2.3vh,20px)}
 .app:not(.tutapp) .status{font-size:clamp(14px,2vh,17px);line-height:1.3}
+}
+/* Short screens keep actions in one row and a compact header above the levels. */
+@media (orientation:landscape) and (min-width:500px) and (max-height:619px){
+  #app{grid-template-columns:minmax(0,1fr) clamp(266px,38vw,350px);gap:8px 14px;
+    padding-block:max(8px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-bottom,0px))}
+  #app .head{flex-wrap:nowrap;min-height:0;padding-right:0;gap:4px}
+  #app h1{font-size:24px;gap:5px}
+  #app h1 svg{width:28px;height:28px}
+  #app .stats{flex:none;gap:6px}
+  #app .clock{font-size:18px}
+  #app .hearts svg{width:18px;height:18px}
+  #app .top,#app .bot{gap:8px}
+  #app .bot{align-content:space-evenly}
+  #app .bot.hinting{align-content:start}
+  #app .levels{gap:6px}
+  #app .levels button{min-height:clamp(44px,10vh,58px);font-size:14px}
+  #app .tools{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+  #app .tools button{min-height:46px;font-size:14px;padding:0 3px;line-height:1.15}
+  #app .status{font-size:14px;min-height:36px}
+  #app .row{gap:4px;flex-wrap:nowrap}
+  #app .toggle,#app .link{font-size:clamp(12px,1.8vw,13px);gap:4px;white-space:nowrap;padding:0}
+  #app .toggle input{width:38px;flex:none}
+  #app .toggle input:checked::after{transform:translateX(12px)}
+  #app .hintbar{padding:9px 30px 9px 10px}
+  #app .hintbar p{font-size:14px;line-height:1.28}
+}
+@media (orientation:landscape) and (min-width:500px) and (max-height:410px){
+  #app .levels{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  #app .levels button{min-height:44px;font-size:12.5px;line-height:1.05;padding:2px}
+  #app .levels button span{font-size:11px}
+  #app .top,#app .bot{gap:5px}
+  #app .hintbar p{font-size:13px;line-height:1.22}
+}
+@media (orientation:landscape) and (min-width:500px) and (max-height:330px){
+  #app{row-gap:4px;padding-block:max(4px,env(safe-area-inset-top,0px)) max(6px,env(safe-area-inset-bottom,0px))}
+  #app .levels button{min-height:36px;font-size:12px}
+  #app .status{font-size:12px;min-height:0}
+  #app .tools button,#app .link,#app .toggle,#app .apply{min-height:36px}
+  #app .hintbar p{font-size:12px}
+  #app .hintbar{padding-block:6px}
+  #tut .tutname h2{font-size:16px}
+  #tut .tutskip{min-height:36px}
+  #rules .details{font-size:13px}
+  #rules .topics button{min-height:31px}
+}
+@media (max-width:370px), (orientation:portrait) and (max-height:690px){
+  .app{gap:6px;padding-inline:max(10px,env(safe-area-inset-left,0px)) max(10px,env(safe-area-inset-right,0px))}
+  .top,.bot{gap:6px}
+  h1{font-size:25px;gap:5px}
+  h1 svg{height:30px;width:30px}
+  .hearts svg{height:18px;width:18px}
+  .clock{font-size:18px}
+  .status,.tools button,.toggle,.link{font-size:13px}
+  .row,.toggle{gap:4px}
+  .status{min-height:34px}
+  .levels button{font-size:12px;padding:2px}
+  .hintbar p{font-size:14px;line-height:1.25}
 }
 /* Tutorial: same layout as the game, with a lesson header, a banner and a moving tap marker */
 .tut{position:fixed;inset:0;z-index:12;background:var(--bg);animation:fadeIn .25s ease both}
@@ -273,19 +355,31 @@ h1 svg{width:30px;height:30px}
 .tapdot::after{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid #fff;opacity:0}
 .tapdot.press::after{animation:tapRing .5s ease-out}
 @keyframes tapRing{0%{opacity:1;transform:scale(.8)}100%{opacity:0;transform:scale(1.9)}}
-.card .acts .btn.tutbtn{flex-basis:100%;background:#3fa35b;border-color:#2a7a40;color:#fff}
-@media (orientation:landscape) and (min-width:600px){
+.card .acts .btn.tutbtn{background:#3fa35b;border-color:#2a7a40;color:#fff}
+@media (orientation:landscape) and (min-width:500px){
 .tutapp{grid-template-rows:minmax(0,1fr) auto}
-.tutapp .top{overflow:auto}
+.tutapp .top{min-height:0}
 .tutname h2{font-size:22px}
 }
-@media (orientation:landscape) and (min-width:600px) and (max-height:499px){
+@media (orientation:landscape) and (min-width:500px) and (max-height:499px){
 .tutname h2{font-size:18px}
 .tutname span{font-size:12px}
 .tutskip{min-height:44px;min-width:88px;padding:0 18px;font-size:17px}
 .tutapp .top{gap:6px}
 .tutacts .apply{min-height:46px;font-size:19px}
 .hintbar.tutbar p{font-size:14px}
+}
+.tutapp .status:has(.msg:empty){display:none}
+@media (max-height:619px){
+  .tutapp{gap:6px 14px}
+  .tutapp .top,.tutapp .bot{gap:6px}
+  .tutapp .tutacts{flex-wrap:nowrap;gap:6px}
+  .tutapp .tutacts button{flex:1;min-height:44px;font-size:14px;line-height:1.1;padding:0 5px}
+  .tutapp .tutbar{padding:7px 10px}
+  .tutapp .tutbar p,.tutapp .status{font-size:clamp(12px,4vh,13px);line-height:1.23}
+  .tutapp .tuttag{margin-bottom:3px}
+  .tutapp .status{min-height:0}
+  .tutapp .tutdots{flex-wrap:nowrap}
 }
 @media (prefers-reduced-motion:reduce){*,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0ms!important;transition-duration:.01ms!important}}
 </style>
@@ -352,28 +446,42 @@ h1 svg{width:30px;height:30px}
 <div class="sheet" id="rules" hidden role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
   <div class="card">
     <h2 id="rulesTitle">How to play</h2>
-    <p>The quilt is split into coloured patches. Find a napping spot for one cat per patch.</p>
-    <ol>
-      <li>Every row has exactly one cat.</li>
-      <li>Every column has exactly one cat.</li>
-      <li>Every coloured patch has exactly one cat.</li>
-      <li>Cats hate being crowded: no two cats can touch, not even corner to corner.</li>
-    </ol>
-    <p><b>Tap</b> a square to leave a paw print, your note that no cat goes there. Tap it again to pick it back up. Drag across squares to paw lots at once.</p>
-    <p><b>Double-tap fast</b> to place a cat. If you're right, the cat moves in for good. If you're wrong, the square gets a red ✕ and you lose a heart. You have 3 hearts per board.</p>
-    <p>New here? The tutorial walks you through every trick, one small board at a time.</p>
-    <p>Stuck? Hint dims the board, outlines the row, column or patch that matters, and tells you why. Press Apply to make the move, or the ✕ to close it and do it yourself. Every board has exactly one answer, and logic always gets you there.</p>
-    <div class="lv">
-      <b>Beginner</b><span>5×5, simple steps</span>
-      <b>Easy</b><span>6×6, simple steps</span>
-      <b>Medium</b><span>7×7, sometimes needs a group trick</span>
-      <b>Hard</b><span>8×8, always needs a group trick</span>
-      <b>Ultra Hard</b><span>10×10, advanced group tricks</span>
-      <b>Ultra Ultra Hard</b><span>12×12, no one-square patches. Look for groups of three or more patches or lines.</span>
+    <div class="topics" role="group" aria-label="Help topics">
+      <button type="button" aria-pressed="true" aria-controls="rulesGoal">Rules</button>
+      <button type="button" aria-pressed="false" aria-controls="rulesMoves">Moves</button>
+      <button type="button" aria-pressed="false" aria-controls="rulesLevels">Levels</button>
     </div>
-    <p class="ver" id="verLine"></p>
-    <button class="link newsbtn" id="rulesNews" type="button">What's new</button>
-    <div class="acts"><button class="btn tutbtn" id="rulesTut" type="button">Play the tutorial</button><button class="btn main" id="rulesOk" type="button">Let's play</button></div>
+    <div class="details">
+      <div id="rulesGoal">
+        <p>Find a napping spot for each cat.</p>
+        <ol>
+          <li>Place one cat in every row.</li>
+          <li>Place one cat in every column.</li>
+          <li>Place one cat in every colored patch.</li>
+          <li>Keep cats apart, even corner to corner.</li>
+        </ol>
+        <p>Every quilt has one solution. You can find it with logic.</p>
+      </div>
+      <div id="rulesMoves" hidden>
+        <p><b>Tap</b> to mark a square with a paw or erase it. Drag to mark several squares.</p>
+        <p><b>Double-tap</b> quickly to place a cat. Cats stay put. A wrong guess leaves a red ✕ and costs one of your three hearts.</p>
+        <p><b>Hint</b> explains the next move. Tap Apply to make it or ✕ to try it yourself.</p>
+      </div>
+      <div id="rulesLevels" hidden>
+        <div class="lv">
+          <b>Beginner</b><span>5×5 · Simple steps</span>
+          <b>Easy</b><span>6×6 · Simple steps</span>
+          <b>Medium</b><span>7×7 · Occasional groups</span>
+          <b>Hard</b><span>8×8 · Group tricks</span>
+          <b>Ultra Hard</b><span>10×10 · Advanced groups</span>
+          <b>Ultra Ultra Hard</b><span>12×12 · Groups of three or more, no single-square patches</span>
+        </div>
+      </div>
+    </div>
+    <div class="info"><p class="ver" id="verLine"></p>
+      <button class="link newsbtn" id="rulesNews" type="button">What's new</button>
+    </div>
+    <div class="acts"><button class="btn tutbtn" id="rulesTut" type="button">Tutorial</button><button class="btn main" id="rulesOk" type="button">Let's play</button></div>
   </div>
 </div>
 
@@ -512,6 +620,8 @@ function renderHearts(breakIdx) {
   $('hearts').setAttribute('aria-label', `${lives} of ${LIVES} hearts left`);
 }
 
+// The last diagonal starts at 320 ms on every board size.
+const revealDelay = (row, col, n) => Math.round(320 * (row + col) / (2 * (n - 1)));
 function buildBoard() {
   const g = game(), p = g.p, n = p.n, fab = fabrics(p);
   boardEl.style.gridTemplateColumns = boardEl.style.gridTemplateRows = `repeat(${n},minmax(0,1fr))`;
@@ -525,17 +635,16 @@ function buildBoard() {
     if (c > 0 && diff(i - 1)) sh.push('inset 2px 0 0 var(--seam)');
     if (r > 0 && diff(i - n)) sh.push('inset 0 2px 0 var(--seam)');
     const corner = i === 0 ? ' ctl' : i === n - 1 ? ' ctr' : i === n * (n - 1) ? ' cbl' : i === n * n - 1 ? ' cbr' : '';
-    html += `<button type="button" class="cell f${fab[reg]}${corner} enter" data-i="${i}" data-s="" role="gridcell" style="--d:${(r + c) * 28}ms;box-shadow:${sh.filter(Boolean).join(',') || 'none'}" aria-label="${cellName(n, i)}, ${FABRIC_NAMES[fab[reg]]} patch"></button>`;
+    html += `<button type="button" class="cell f${fab[reg]}${corner}" data-i="${i}" data-s="" role="gridcell" style="--d:${revealDelay(r, c, n)}ms;box-shadow:${sh.filter(Boolean).join(',') || 'none'}" aria-label="${cellName(n, i)}, ${FABRIC_NAMES[fab[reg]]} patch"></button>`;
   }
   boardEl.innerHTML = html;
-  setTimeout(() => [...boardEl.children].forEach(el => el.classList.remove('enter')), (2 * n) * 28 + 600);
   sizeBoard();
 }
 
 function sizeBoard() {
   const g = game(); if (!g) return;
   const w = stage.clientWidth, h = stage.clientHeight;
-  const n = g.p.n, s = Math.max(120, Math.floor(Math.min(w, h, 760) - 12));
+  const n = g.p.n, s = Math.max(n, Math.floor(Math.min(w, h, 760) - 12));
   boardEl.style.width = boardEl.style.height = (Math.floor(s / n) * n + 12) + 'px';
   if (curView) drawOverlay();
 }
@@ -931,9 +1040,18 @@ function loadPuzzle(id, fresh) {
   store.level = id; renderLevels();
   $('win').hidden = $('lost').hidden = true;
   undoStack = []; lastTap = null;
-  const show = () => { if (want !== loadToken) return; buildBoard(); render({ still: true }); renderHearts(); save(); queuePrefetch(); boardEl.classList.remove('out'); };
-  boardEl.classList.add('out');
-  if (store.games[id] && !fresh) { setTimeout(show, 160); return; }
+  const show = () => {
+    if (want !== loadToken) return;
+    buildBoard(); render({ still: true }); renderHearts();
+    save(); queuePrefetch(); boardEl.classList.remove('out');
+  };
+  const replacing = boardEl.childElementCount > 0 && !reduceMotion;
+  boardEl.classList.toggle('out', replacing);
+  if (store.games[id] && !fresh) {
+    if (replacing) setTimeout(show, 150);
+    else show();
+    return;
+  }
   const use = p => {
     store.games[id] = { p, c: new Array(p.n * p.n).fill(0), t: 0, h: 0, lives: LIVES, done: false, note: '' };
     $('loading').hidden = true;
@@ -941,7 +1059,7 @@ function loadPuzzle(id, fresh) {
   };
   if (prefetch[id]) {
     const p = prefetch[id]; delete prefetch[id];
-    setTimeout(() => { if (want === loadToken) use(p); }, 160);
+    setTimeout(() => { if (want === loadToken) use(p); }, replacing ? 150 : 0);
     return;
   }
   setTimeout(() => { if (want === loadToken && waiting) $('loading').hidden = false; }, 200);
@@ -953,9 +1071,7 @@ let loadToken = 0, waiting = false;
 function retryBoard() {
   const g = game(); if (!g) return;
   g.c = g.c.map(() => 0); g.t = 0; g.lives = LIVES; g.done = false; g.note = ''; g.h = 0;
-  $('lost').hidden = true; undoStack = [];
-  boardEl.classList.add('out');
-  setTimeout(() => { buildBoard(); render({ still: true }); renderHearts(); save(); boardEl.classList.remove('out'); }, 160);
+  loadPuzzle(store.level);
 }
 
 let prefetching = {};
@@ -1038,7 +1154,7 @@ boardEl.addEventListener('keydown', e => {
   if (moves[e.key]) {
     e.preventDefault();
     const rr = Math.min(n - 1, Math.max(0, r + moves[e.key][0])), cc = Math.min(n - 1, Math.max(0, c + moves[e.key][1]));
-    boardEl.children[rr * n + cc].focus();
+    boardEl.children[rr * n + cc].focus({ preventScroll: true });
   } else if (e.key === 'c') { e.preventDefault(); tryCat(i); }
   else if (e.key === 'x' || e.key === 'p') { e.preventDefault(); togglePaw(i); }
 });
@@ -1059,11 +1175,23 @@ $('clear').onclick = () => changePaws(g => { g.c = g.c.map(v => v === 1 ? 0 : v)
 $('new').onclick = () => loadPuzzle(store.level, true);
 $('auto').onchange = e => { store.auto = e.target.checked; save(); render({ stagger: true }); };
 $('buzz').onchange = e => { store.buzz = e.target.checked; save(); syncHaptics(); buzz('paw'); };
-$('rulesBtn').onclick = () => { $('rules').hidden = false; $('rulesOk').focus(); };
+const topics = document.querySelectorAll('#rules .topics button');
+function selectTopic(active) {
+  for (const button of topics) {
+    button.setAttribute('aria-pressed', String(button === active));
+    $(button.getAttribute('aria-controls')).hidden = button !== active;
+  }
+}
+for (const button of topics) button.onclick = () => selectTopic(button);
+$('rulesBtn').onclick = () => {
+  selectTopic(topics[0]);
+  $('rules').hidden = false;
+  $('rulesOk').focus({ preventScroll: true });
+};
 $('rulesOk').onclick = () => { $('rules').hidden = true; store.seenRules = true; save(); };
 $('rulesTut').onclick = () => { $('rules').hidden = true; openTutorial(); };
 // The tutorial (tutorial.js) borrows the game's drawing helpers.
-window.CatdokuUI = { catSvg, pawSvg, crossSvg, outlinePath, FAB, FABRIC_NAMES, buzz, hapticPad, cellAt, confetti, reduceMotion };
+window.CatdokuUI = { revealDelay, catSvg, pawSvg, crossSvg, outlinePath, FAB, FABRIC_NAMES, buzz, hapticPad, cellAt, confetti, reduceMotion };
 const tutOpen = () => !!(window.CatdokuTutorial && window.CatdokuTutorial.isOpen());
 function openTutorial() {
   if (!window.CatdokuTutorial) { $('rules').hidden = false; return; }
@@ -1102,11 +1230,14 @@ function start(data) {
 }
 // Offline play: a service worker keeps every file of the game on the device.
 // Version and screen check line at the bottom of How to play
-const CATDOKU_VERSION = 18;
+const CATDOKU_VERSION = 19;
 // RELEASE NOTES. Every update adds an entry at the top (newest first), in plain words, and bumps
 // CATDOKU_VERSION above and VERSION in sw.js to the same number. They never pop up on their own;
 // players read them from the What's new link in How to play.
 const RELEASE_NOTES = [
+  { v: 19, date: 'December 16, 2026', notes: [
+    'The quilt fills smoothly from corner to corner. The board and controls fit together on one screen.',
+  ] },
   { v: 18, date: 'December 16, 2026', notes: [
     'Meet Ultra Ultra Hard! Find 12 cats on a 12×12 quilt with two new colors, mint and berry. Every patch has at least two squares, so no cat gets a free spot.',
   ] },
