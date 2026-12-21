@@ -236,35 +236,6 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .wincats{display:flex;gap:4px;margin:2px 0 8px}
 .wincats svg{width:44px;height:44px;animation:hop .55s ease infinite alternate}
 .wincats svg:nth-child(2){animation-delay:.1s}.wincats svg:nth-child(3){animation-delay:.2s}.wincats svg:nth-child(4){animation-delay:.3s}.wincats svg:nth-child(5){animation-delay:.4s}
-/* Passcode lock: covers everything until the right code is typed. Solid page colour so the Duo's
-   right strip (which only shows the body background) matches what is next to it. */
-.lock{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));animation:fadeIn .25s ease both}
-.lock[hidden]{display:none}
-.lockcard{display:grid;justify-items:center;gap:14px;width:100%;max-width:330px}
-.lockhead{display:grid;justify-items:center;gap:6px;text-align:center}
-.lockhead svg{width:72px;height:72px;animation:hop .9s ease infinite alternate}
-.lockhead h2{font:700 30px/1.05 Fredoka,sans-serif;margin:0;letter-spacing:-.01em}
-.lockhead p{margin:0;color:var(--soft);font-weight:700;min-height:1.5em}
-.lockhead p.bad{color:var(--accent)}
-.lockdots{display:flex;gap:12px;margin-top:4px}
-.lockdots i{width:16px;height:16px;border-radius:50%;border:2.5px solid var(--ink);transition:background .12s,transform .12s}
-.lockdots i.on{background:var(--ink);transform:scale(1.1)}
-.lockdots.shake{animation:lockshake .45s ease}
-.lockdots.ok i{background:#3aa257;border-color:#3aa257}
-@keyframes lockshake{20%{transform:translateX(-10px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
-.lockpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%}
-.lockpad button{min-height:60px;border:2.5px solid var(--ink);border-radius:16px;background:var(--panel);color:var(--ink);font:600 26px/1 Fredoka,sans-serif;cursor:pointer;box-shadow:0 4px 0 var(--ink);transition:transform .08s,box-shadow .08s;display:flex;align-items:center;justify-content:center}
-.lockpad button:active{transform:translateY(4px);box-shadow:0 0 0 var(--ink)}
-.lockpad button:disabled{opacity:.4}
-.lockpad .lk0{grid-column:2}
-.lockpad .lkdel{font-size:15px;font-family:Nunito,sans-serif;font-weight:800;border-style:dashed;box-shadow:none}
-@media (min-width:600px) and (orientation:landscape) and (min-height:500px){.lock{padding-inline:max(16px,env(safe-area-inset-left,0px))}}
-@media (max-height:560px){
-  .lockcard{max-width:none;grid-template-columns:minmax(0,1fr) minmax(0,300px);align-items:center;gap:10px 28px}
-  .lockhead svg{width:52px;height:52px}
-  .lockpad{gap:8px}
-  .lockpad button{min-height:min(54px,calc((100dvh - 80px) / 4 - 8px))}
-}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:20;overflow:hidden}
 .confetti svg{position:absolute;top:-40px;width:26px;height:26px;animation:fall var(--fd) cubic-bezier(.3,.2,.6,1) var(--fdl) both}
 @keyframes fall{to{transform:translate(var(--fx),110vh) rotate(var(--fr))}}
@@ -540,23 +511,6 @@ h1{font-size:32px}
     <h2 id="lostTitle">Out of hearts</h2>
     <p>That was your third wrong cat, so this board is over. You can try the same quilt again from the start, or get a fresh one.</p>
     <div class="acts"><button class="btn" id="lostRetry" type="button">Retry this board</button><button class="btn main" id="lostNew" type="button">New board</button></div>
-  </div>
-</div>
-
-<div class="lock" id="lock" hidden role="dialog" aria-modal="true" aria-labelledby="lockTitle">
-  <div class="lockcard">
-    <div class="lockhead">
-      <svg viewBox="0 0 100 100" style="--fur:#f08a3c;--patch:#ffd2a8;--earin:#ffc2b0;--eo:0;--ec:1" aria-hidden="true"><use href="#cat"/></svg>
-      <h2 id="lockTitle">Catdoku is locked</h2>
-      <p id="lockMsg" aria-live="polite">Enter the passcode to play</p>
-      <div class="lockdots" id="lockDots" aria-hidden="true"></div>
-    </div>
-    <div class="lockpad" id="lockPad">
-      <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
-      <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
-      <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
-      <button type="button" data-k="0" class="lk0">0</button><button type="button" data-k="del" class="lkdel" aria-label="Delete">Delete</button>
-    </div>
   </div>
 </div>
 
@@ -1359,11 +1313,14 @@ function start(data) {
 }
 // Offline play: a service worker keeps every file of the game on the device.
 // Version and screen check line at the bottom of How to play
-const CATDOKU_VERSION = 25;
+const CATDOKU_VERSION = 26;
 // RELEASE NOTES. Every update adds an entry at the top (newest first), in plain words, and bumps
 // CATDOKU_VERSION above and VERSION in sw.js to the same number. They never pop up on their own;
 // players read them from the What's new link next to How to play.
 const RELEASE_NOTES = [
+  { v: 26, date: 'December 21, 2026', notes: [
+    'The passcode is gone again. Catdoku opens straight to the game.',
+  ] },
   { v: 25, date: 'December 21, 2026', notes: [
     'The passcode is back. Type it once on each device to play.',
   ] },
@@ -1461,87 +1418,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
 }
 window.claude?.hot?.snapshot?.(() => store);
-// PASSCODE LOCK (Dylan, 2026-12-18): nothing runs until the code is typed. Only a salted SHA-256 of
-// the code lives here, never the code itself. Once unlocked, that device stays unlocked. Changing
-// LOCK_HASH locks every device again.
-const LOCK_HASH = '8610929dfcc6049c8aded5533fea5a413df67a0e15668b6d0a4fd24f228f4374';
-const LOCK_LEN = 6, LOCK_KEY = 'catdoku-unlocked';
-const sha256 = (msg) => {
-  const K = [], H = [];
-  const frac = x => (x - Math.floor(x)) * 4294967296 | 0;
-  for (let n = 2, c = 0; c < 64; n++) {
-    let prime = true; for (let d = 2; d * d <= n; d++) if (n % d === 0) { prime = false; break; }
-    if (prime) { if (c < 8) H[c] = frac(Math.pow(n, 1 / 2)); K[c++] = frac(Math.pow(n, 1 / 3)); }
-  }
-  const bytes = [...new TextEncoder().encode(msg)], bits = bytes.length * 8;
-  bytes.push(0x80); while (bytes.length % 64 !== 56) bytes.push(0);
-  for (let i = 7; i >= 0; i--) bytes.push(i > 3 ? 0 : (bits >>> (i * 8)) & 255);
-  const r = (x, n) => (x >>> n) | (x << (32 - n));
-  for (let o = 0; o < bytes.length; o += 64) {
-    const w = [];
-    for (let i = 0; i < 64; i++) {
-      if (i < 16) w[i] = bytes[o + i * 4] << 24 | bytes[o + i * 4 + 1] << 16 | bytes[o + i * 4 + 2] << 8 | bytes[o + i * 4 + 3];
-      else { const a = w[i - 15], b = w[i - 2]; w[i] = (w[i - 16] + (r(a, 7) ^ r(a, 18) ^ (a >>> 3)) + w[i - 7] + (r(b, 17) ^ r(b, 19) ^ (b >>> 10))) | 0; }
-    }
-    let [a, b, c, d, e, f, g, h] = H;
-    for (let i = 0; i < 64; i++) {
-      const t1 = (h + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
-      const t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
-      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
-    }
-    [a, b, c, d, e, f, g, h].forEach((v, i) => { H[i] = (H[i] + v) | 0; });
-  }
-  return H.map(v => (v >>> 0).toString(16).padStart(8, '0')).join('');
-};
-const lockCheck = code => sha256('catdoku-lock:' + code) === LOCK_HASH;
-function withLock(go) {
-  let ok = false; try { ok = localStorage.getItem(LOCK_KEY) === LOCK_HASH; } catch (e) {}
-  if (ok) { go(); return; }
-  const lock = $('lock'), dots = $('lockDots'), msg = $('lockMsg'), pad = $('lockPad');
-  dots.innerHTML = '<i></i>'.repeat(LOCK_LEN);
-  let code = '', misses = 0, waitUntil = 0, busy = false;
-  const draw = () => [...dots.children].forEach((d, i) => d.classList.toggle('on', i < code.length));
-  const say = (t, bad) => { msg.textContent = t; msg.classList.toggle('bad', !!bad); };
-  const cooldown = () => {
-    const left = Math.ceil((waitUntil - Date.now()) / 1000);
-    if (left > 0) { say(`Too many tries. Wait ${left}s`, true); setTimeout(cooldown, 250); }
-    else { busy = false; pad.querySelectorAll('button').forEach(b => { b.disabled = false; }); say('Enter the passcode to play'); }
-  };
-  const press = k => {
-    if (busy) return;
-    if (k === 'del') { code = code.slice(0, -1); draw(); return; }
-    if (code.length >= LOCK_LEN) return;
-    code += k; draw();
-    if (code.length < LOCK_LEN) return;
-    busy = true;
-    if (lockCheck(code)) {
-      dots.classList.add('ok'); say('Welcome back! 🐾');
-      try { localStorage.setItem(LOCK_KEY, LOCK_HASH); } catch (e) {}
-      setTimeout(() => { lock.hidden = true; $('app').inert = false; document.removeEventListener('keydown', onKey, true); go(); }, 450);
-      return;
-    }
-    misses++;
-    dots.classList.remove('shake'); void dots.offsetWidth; dots.classList.add('shake');
-    setTimeout(() => {
-      code = ''; draw();
-      if (misses % 5 === 0) {
-        waitUntil = Date.now() + 30000;
-        pad.querySelectorAll('button').forEach(b => { b.disabled = true; });
-        cooldown();
-      } else { busy = false; say("That's not it. Try again", true); }
-    }, 450);
-  };
-  const onKey = e => {
-    e.stopPropagation();
-    if (/^[0-9]$/.test(e.key)) { e.preventDefault(); press(e.key); }
-    else if (e.key === 'Backspace') { e.preventDefault(); press('del'); }
-  };
-  pad.addEventListener('click', e => { const b = e.target.closest('button'); if (b) press(b.dataset.k); });
-  document.addEventListener('keydown', onKey, true);
-  $('app').inert = true;
-  lock.hidden = false;
-}
-withLock(() => { window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {}); });
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
 </script>
 </body>
