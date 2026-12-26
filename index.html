@@ -73,10 +73,8 @@ h1 svg{width:38px;height:38px;flex:none;animation:bob 3s ease-in-out infinite}
 .cell .cat.pop{animation:catIn .6s var(--spring) both}
 @keyframes catIn{0%{transform:scale(0) translateY(40%) rotate(-14deg)}60%{transform:scale(1.15) translateY(-8%) rotate(5deg)}100%{transform:none}}
 .cell .paw{width:40%;height:40%;opacity:.55;fill:var(--seam)}
-.cell .paw.auto{opacity:.2}
 .cell .paw.stamp{animation:stamp .32s ease-out both;animation-delay:var(--sd,0ms)}
 @keyframes stamp{from{transform:scale(1.9) rotate(-20deg);opacity:0}}
-.cell .paw.auto.stamp{animation:fadeIn .4s ease both;animation-delay:var(--sd,0ms)}
 @keyframes fadeIn{from{opacity:0}}
 .cell .leave{animation:leave .25s ease-in both}
 @keyframes leave{to{transform:scale(0) rotate(25deg);opacity:0}}
@@ -665,6 +663,14 @@ function ruledOut() {
   return set;
 }
 
+// With Auto paws on, every blank square a placed cat rules out gets a real paw, the same as one
+// the player stamped. The undo steps get them too, so Undo never strips them back off.
+function autoPaws() {
+  const g = game(); if (!g || !store.auto) return;
+  const ruled = ruledOut();
+  for (const cells of [g.c, ...undoStack]) ruled.forEach(i => { if (cells[i] === 0) cells[i] = 1; });
+}
+
 function setMsg(text, warn) {
   const m = $('msg');
   if (m.textContent === text) return;
@@ -672,28 +678,30 @@ function setMsg(text, warn) {
   m.style.animation = 'none'; void m.offsetWidth; m.style.animation = '';
 }
 
-// Draw state into the cells. Changed cells animate; `stagger` spaces out paw stamps.
+// Draw state into the cells. Changed cells animate; `stagger` spaces out paw stamps, and
+// `from` makes them spread outward from that square.
 function render(opts) {
   const g = game(); if (!g) return;
   opts = opts || {};
-  const p = g.p, n = p.n, ruled = ruledOut(), fab = fabrics(p);
+  const p = g.p, n = p.n, fab = fabrics(p);
   boardEl.classList.toggle('won', !!g.done);
   boardEl.style.setProperty('--eo', g.done ? 0 : 1);
   boardEl.style.setProperty('--ec', g.done ? 1 : 0);
   let k = 0;
   [...boardEl.children].forEach((el, i) => {
     const v = g.c[i];
-    const want = v === 2 ? 'cat' : v === 3 ? 'x' : v === 1 ? 'paw' : (store.auto && ruled.has(i) ? 'auto' : '');
+    const want = v === 2 ? 'cat' : v === 3 ? 'x' : v === 1 ? 'paw' : '';
     const was = el.dataset.s;
     if (was !== want) {
       el.dataset.s = want;
       const anim = !opts.still;
-      const sd = opts.stagger && anim ? `style="--sd:${(k++) * 45}ms"` : '';
+      const wait = opts.from != null ? Math.max(Math.abs(Math.floor(i / n) - Math.floor(opts.from / n)), Math.abs(i % n - opts.from % n)) * 55
+        : opts.stagger ? (k++) * 45 : 0;
+      const sd = wait && anim ? `style="--sd:${wait}ms"` : '';
       let html = want === 'cat' ? catSvg(fab[p.regions[i]], anim ? 'pop' : '')
         : want === 'x' ? crossSvg()
-        : want === 'paw' ? pawSvg(anim ? 'stamp' : '').replace('<svg ', `<svg ${sd} `)
-        : want === 'auto' ? pawSvg('auto' + (anim ? ' stamp' : '')).replace('<svg ', `<svg ${sd} `) : '';
-      if (anim && (was === 'paw' || was === 'auto') && !want) html += pawSvg((was === 'auto' ? 'auto ' : '') + 'leave');
+        : want === 'paw' ? pawSvg(anim ? 'stamp' : '').replace('<svg ', `<svg ${sd} `) : '';
+      if (anim && was === 'paw' && !want) html += pawSvg('leave');
       el.innerHTML = html;
       const leaving = el.querySelector('.leave');
       if (leaving) setTimeout(() => leaving.remove(), 260);
@@ -797,7 +805,7 @@ function tryCat(i) {
   if (p.solution[Math.floor(i / n)] === i % n) {
     g.c[i] = 2; buzz('cat');
     g.note = `Nice, that's the cat for ${patchName(p, p.regions[i])}.`; g.warn = false;
-    save(); render(); ripple(i); checkWin();
+    autoPaws(); save(); render({ from: i }); ripple(i); checkWin();
   } else {
     g.c[i] = 3; g.lives--; buzz('wrong');
     g.note = g.lives > 0 ? `No cat there. You lost a heart (${g.lives} left).` : 'No cat there, and that was your last heart.'; g.warn = true;
@@ -950,10 +958,7 @@ function drawOverlay() {
 
 function showHint() {
   const g = game(); if (!g || g.done || g.lives <= 0 || boardEl.classList.contains('out')) return;
-  // With Auto paws on, squares your cats rule out are already shown, so skip to the next real step.
-  const c2 = g.c.slice();
-  let h = E.hint(g.p, c2);
-  while (h && h.type === 'attack' && store.auto) { h.out.forEach(i => { c2[i] = 1; }); h = E.hint(g.p, c2); }
+  const h = E.hint(g.p, g.c.slice());
   if (!h) return;
   g.h = (g.h || 0) + 1; save();
   clearTimeout(hideTimer);
@@ -979,12 +984,10 @@ function showHint() {
   // Blank squares in the spotlight that a placed cat already rules out look open, which makes a
   // hint like "only one open square left" look wrong. Mark them with faded paws and say so.
   let text = v.text;
-  if (!store.auto) {
-    const ruled = ruledOut(), skip = new Set([...v.out, ...v.dream, v.cat, v.bad]);
-    const faded = [...lit].filter(i => g.c[i] === 0 && ruled.has(i) && !skip.has(i));
-    faded.forEach(i => els[i].insertAdjacentHTML('beforeend', pawSvg('ghost ruled')));
-    if (faded.length) text = text.replace('<em>', ` Faded paws mark squares your cats already rule out.<em>`);
-  }
+  const ruled = ruledOut(), skip = new Set([...v.out, ...v.dream, v.cat, v.bad]);
+  const faded = [...lit].filter(i => g.c[i] === 0 && ruled.has(i) && !skip.has(i));
+  faded.forEach(i => els[i].insertAdjacentHTML('beforeend', pawSvg('ghost ruled')));
+  if (faded.length) text = text.replace('<em>', ` Faded paws mark squares your cats already rule out.<em>`);
   boardEl.classList.add('dim');
   drawOverlay();
   $('hintText').innerHTML = text;
@@ -1025,7 +1028,7 @@ function applyHint() {
   if (h.type === 'single' || h.type === 'reveal') {
     g.c[h.cell] = 2; g.note = `There's the cat for ${patchName(g.p, g.p.regions[h.cell])}.`; g.warn = false;
     buzz('cat');
-    save(); render(); ripple(h.cell); checkWin();
+    autoPaws(); save(); render({ from: h.cell }); ripple(h.cell); checkWin();
   } else if (h.type === 'badPaw') {
     buzz('paw');
     changePaws(g2 => { g2.c[h.cell] = 0; });
@@ -1046,7 +1049,7 @@ function loadPuzzle(id, fresh) {
   undoStack = []; lastTap = null;
   const show = () => {
     if (want !== loadToken) return;
-    buildBoard(); render({ still: true }); renderHearts();
+    autoPaws(); buildBoard(); render({ still: true }); renderHearts();
     save(); queuePrefetch(); boardEl.classList.remove('out');
   };
   const replacing = boardEl.childElementCount > 0 && !reduceMotion;
@@ -1243,16 +1246,21 @@ $('levels').addEventListener('click', e => {
 });
 $('undo').onclick = () => {
   const g = game(); if (!undoStack.length || g.done || g.lives <= 0) return;
-  const snap = undoStack.pop();
-  g.c = g.c.map((v, i) => v >= 2 ? v : (snap[i] >= 2 ? 0 : snap[i]));
+  // Skip steps that no longer change anything, such as a paw a cat has since ruled out anyway.
+  let next;
+  do {
+    const snap = undoStack.pop();
+    next = g.c.map((v, i) => v >= 2 ? v : (snap[i] >= 2 ? 0 : snap[i]));
+  } while (undoStack.length && next.every((v, i) => v === g.c[i]));
+  g.c = next;
   g.note = ''; hideHint(); save(); render();
 };
 $('hint').onclick = () => { if (curHint) hideHint(); else showHint(); };
 $('hintClose').onclick = hideHint;
 $('hintApply').onclick = applyHint;
-$('clear').onclick = () => changePaws(g => { g.c = g.c.map(v => v === 1 ? 0 : v); });
+$('clear').onclick = () => changePaws(g => { g.c = g.c.map(v => v === 1 ? 0 : v); autoPaws(); });
 $('new').onclick = () => loadPuzzle(store.level, true);
-$('auto').onchange = e => { store.auto = e.target.checked; save(); render({ stagger: true }); };
+$('auto').onchange = e => { store.auto = e.target.checked; hideHint(); autoPaws(); save(); render({ stagger: true }); };
 $('buzz').onchange = e => { store.buzz = e.target.checked; save(); syncHaptics(); buzz('paw'); };
 const topics = document.querySelectorAll('#rules .topics button');
 function selectTopic(active) {
@@ -1313,11 +1321,14 @@ function start(data) {
 }
 // Offline play: a service worker keeps every file of the game on the device.
 // Version and screen check line at the bottom of How to play
-const CATDOKU_VERSION = 30;
+const CATDOKU_VERSION = 31;
 // RELEASE NOTES. Every update adds an entry at the top (newest first), in plain words, and bumps
 // CATDOKU_VERSION above and VERSION in sw.js to the same number. They never pop up on their own;
 // players read them from the What's new link next to How to play.
 const RELEASE_NOTES = [
+  { v: 31, date: 'December 26, 2026', notes: [
+    'Auto paws now puts down real paws instead of faint gray ones. You can erase them like any other paw, and they stay if you turn Auto paws off.',
+  ] },
   { v: 30, date: 'December 21, 2026', notes: [
     'The passcode is off. Catdoku opens straight to the game.',
   ] },
